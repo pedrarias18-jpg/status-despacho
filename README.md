@@ -3,7 +3,7 @@
 Herramientas para clasificar el reporte Zeus por **STATUS_DESPACHO** (desde `Estado`) y **TIPO_FLOTA** (desde `Flota`).
 
 ## `index.html` — dashboard web
-Abre el archivo en el navegador (o publícalo con GitHub Pages) y carga el `.xlsx` de Zeus.
+Abre el archivo en el navegador (o publícalo con GitHub Pages) y carga el `.xlsx` de Zeus. La página no trae datos incorporados: abre vacía hasta que se carga un archivo.
 - Tabla dinámica por tipo de flota, flota, placa o vuelta, con filtros por Placa, Vuelta y Flota.
 - Clic en una celda para ver sus códigos de seguimiento.
 - Sugiere agrupar placas con posibles errores de tipeo (O/0, I/1, S/5…); solo agrupa si el usuario acepta.

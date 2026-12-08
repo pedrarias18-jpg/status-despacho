@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Status de despacho</title>
-<meta name="claude:search" content="Dashboard de status de despacho que lee un reporte Excel de envíos en el navegador. El usuario carga el archivo, se clasifica cada envío por STATUS_DESPACHO y TIPO_FLOTA, y se muestra una tabla dinámica con filtros por placa, vuelta y flota, barras apiladas y detalle de códigos por celda. Sugiere agrupar placas con posibles errores de tipeo, solo si el usuario lo acepta. Estilo de horario suizo en blanco, negro y rojo.">
+<meta name="claude:search" content="Dashboard de status de despacho que lee un reporte Excel de envíos en el navegador. El usuario carga el archivo, se clasifica cada envío por STATUS_DESPACHO y TIPO_FLOTA, y se muestra una tabla dinámica con filtros por placa, vuelta y flota, barras apiladas y detalle de códigos por celda. Sugiere agrupar placas con posibles errores de tipeo, solo si el usuario lo acepta. Abre vacío hasta cargar un archivo. Estilo de horario suizo en blanco, negro y rojo.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
 <style>
@@ -73,6 +73,10 @@ td.tot{font-weight:700;background:var(--soft)}
 .det td,.det th{text-align:left}
 .note{font-size:13px;color:var(--mut);margin-top:14px}
 .err{color:var(--red);font-weight:600}
+.empty{display:grid;gap:10px;justify-items:start;border:2px dashed var(--rule);padding:clamp(24px,5vw,56px);margin-top:20px}
+.empty[hidden],#main[hidden]{display:none}
+.empty b{font-stretch:112%;font-weight:800;font-size:clamp(20px,2.6vw,28px);line-height:1.15}
+.empty span{color:var(--mut);max-width:60ch}
 .sug{border:2px solid var(--red);padding:14px 16px;margin:18px 0 4px}
 .sug[hidden]{display:none}
 .sug h3{margin:0 0 4px;font-size:18px}
@@ -106,6 +110,12 @@ td.tot{font-weight:700;background:var(--soft)}
 </div></header>
 
 <main class="band" style="padding-top:0"><div class="wrap">
+  <div class="empty" id="empty">
+    <b>Arrastra aquí el reporte Zeus o usa «Cargar reporte»</b>
+    <span>Verás los totales por STATUS_DESPACHO, el avance por tipo de flota y la tabla dinámica con filtros por placa, vuelta y flota.</span>
+    <button class="btn" id="pick2" type="button">Cargar reporte</button>
+  </div>
+  <div id="main" hidden>
   <section class="sug" id="sug" hidden aria-live="polite"></section>
   <div class="ctrl">
     <label for="fPlaca">Placa<select id="fPlaca"></select></label>
@@ -135,13 +145,13 @@ td.tot{font-weight:700;background:var(--soft)}
   </section>
 
   <p class="note" id="foot"></p>
+  </div>
   <p class="note">El archivo se procesa solo en tu navegador; no se envía a ningún servidor. Estados o flotas nuevos aparecen como «SIN CLASIFICAR» para agregarlos a las reglas.</p>
 </div></main>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script>
 {
-const SAMPLE=[["ANDES","ASIGNADO A FLOTA","BWO943",6,2],["ANDES","ASIGNADO A FLOTA","CFD740",1,1],["ANDES","ASIGNADO A FLOTA","CFD740",3,1],["ANDES","ASIGNADO A FLOTA","CFD740",5,12],["ANDES","ETIQUETADO","CFD740",5,1],["CTT NORTE CHICO","ASIGNADO A FLOTA","CFD740",5,1],["OF MOTORIZADOS","ADICIONAL","BW0943",4,1],["OF MOTORIZADOS","ADICIONAL","CFD740",3,2],["OF MOTORIZADOS","APROBADO","AST899",1,25],["OF MOTORIZADOS","APROBADO","BW0943",2,15],["OF MOTORIZADOS","APROBADO","BW0943",4,23],["OF MOTORIZADOS","APROBADO","BWO943",2,84],["OF MOTORIZADOS","APROBADO","BWO943",4,55],["OF MOTORIZADOS","APROBADO","BWO943",5,5],["OF MOTORIZADOS","APROBADO","BWO943",6,129],["OF MOTORIZADOS","APROBADO","CFD740",1,96],["OF MOTORIZADOS","APROBADO","CFD740",3,97],["OF MOTORIZADOS","APROBADO","CFD740",5,163],["OF MOTORIZADOS","ASIGNADO A FLOTA","BWO943",6,2],["OF MOTORIZADOS","ASIGNADO A FLOTA","CFD740",1,4],["OF MOTORIZADOS","ASIGNADO A FLOTA","CFD740",3,3],["OF MOTORIZADOS","DESPACHADO","AST899",1,19],["OF MOTORIZADOS","DESPACHADO","BW0943",2,48],["OF MOTORIZADOS","DESPACHADO","BW0943",4,41],["OF MOTORIZADOS","DESPACHADO","BWO943",2,294],["OF MOTORIZADOS","DESPACHADO","BWO943",4,80],["OF MOTORIZADOS","DESPACHADO","BWO943",5,6],["OF MOTORIZADOS","DESPACHADO","BWO943",6,46],["OF MOTORIZADOS","DESPACHADO","CFD740",1,281],["OF MOTORIZADOS","DESPACHADO","CFD740",3,269],["OF MOTORIZADOS","DESPACHADO","CFD740",5,162],["OF MOTORIZADOS","ETIQUETADO","AST899",1,55],["OF MOTORIZADOS","ETIQUETADO","BW0943",2,81],["OF MOTORIZADOS","ETIQUETADO","BWO943",2,866],["OF MOTORIZADOS","ETIQUETADO","BWO943",4,376],["OF MOTORIZADOS","ETIQUETADO","BWO943",6,142],["OF MOTORIZADOS","ETIQUETADO","CFD740",1,394],["OF MOTORIZADOS","ETIQUETADO","CFD740",3,497],["OF MOTORIZADOS","ETIQUETADO","CFD740",5,699],["OF MOTORIZADOS","RETIRADO","BWO943",2,2],["OF MOTORIZADOS","RETIRADO","CFD740",1,1],["OF MOTORIZADOS","RETIRADO","CFD740",3,1],["OLVA","ASIGNADO A FLOTA","BWO943",4,1],["OLVA","ASIGNADO A FLOTA","BWO943",6,4],["OLVA","ASIGNADO A FLOTA","CFD740",5,23],["OLVA","ETIQUETADO","BWO943",4,1],["OLVA","ETIQUETADO","CFD740",5,1],["SIN FLOTA","RECHAZADO","BWO943",2,1],["VANS RUTEO DINAMICO","ASIGNADO A FLOTA","AST899",1,30],["VANS RUTEO DINAMICO","ASIGNADO A FLOTA","BW0943",4,30],["VANS RUTEO DINAMICO","ASIGNADO A FLOTA","BWO943",2,6],["VANS RUTEO DINAMICO","ASIGNADO A FLOTA","BWO943",4,49],["VANS RUTEO DINAMICO","ASIGNADO A FLOTA","BWO943",5,8],["VANS RUTEO DINAMICO","ASIGNADO A FLOTA","BWO943",6,5],["VANS RUTEO DINAMICO","ASIGNADO A FLOTA","CFD740",1,16],["VANS RUTEO DINAMICO","ASIGNADO A FLOTA","CFD740",3,17],["VANS RUTEO DINAMICO","ASIGNADO A FLOTA","CFD740",5,31],["VANS RUTEO DINAMICO","ETIQUETADO","AST899",1,94],["VANS RUTEO DINAMICO","ETIQUETADO","BW0943",2,11],["VANS RUTEO DINAMICO","ETIQUETADO","BW0943",4,15],["VANS RUTEO DINAMICO","ETIQUETADO","BWO943",2,48],["VANS RUTEO DINAMICO","ETIQUETADO","BWO943",4,2],["VANS RUTEO DINAMICO","ETIQUETADO","BWO943",5,3],["VANS RUTEO DINAMICO","ETIQUETADO","BWO943",6,63],["VANS RUTEO DINAMICO","ETIQUETADO","CFD740",1,78],["VANS RUTEO DINAMICO","ETIQUETADO","CFD740",3,53],["VANS RUTEO DINAMICO","ETIQUETADO","CFD740",5,69],["VANS RUTEO ESTATICO","ADICIONAL","AST899",1,1],["VANS RUTEO ESTATICO","ADICIONAL","CFD740",1,1],["VANS RUTEO ESTATICO","APROBADO","AST899",1,49],["VANS RUTEO ESTATICO","APROBADO","BW0943",2,11],["VANS RUTEO ESTATICO","APROBADO","BW0943",4,12],["VANS RUTEO ESTATICO","APROBADO","BWO943",2,47],["VANS RUTEO ESTATICO","APROBADO","BWO943",4,38],["VANS RUTEO ESTATICO","APROBADO","BWO943",5,3],["VANS RUTEO ESTATICO","APROBADO","BWO943",6,72],["VANS RUTEO ESTATICO","APROBADO","CFD740",1,28],["VANS RUTEO ESTATICO","APROBADO","CFD740",3,38],["VANS RUTEO ESTATICO","APROBADO","CFD740",5,129],["VANS RUTEO ESTATICO","ASIGNADO A FLOTA","AST899",1,1],["VANS RUTEO ESTATICO","ASIGNADO A FLOTA","BWO943",6,1],["VANS RUTEO ESTATICO","ASIGNADO A FLOTA","CFD740",1,1],["VANS RUTEO ESTATICO","DESPACHADO","AST899",1,60],["VANS RUTEO ESTATICO","DESPACHADO","BW0943",2,16],["VANS RUTEO ESTATICO","DESPACHADO","BW0943",4,8],["VANS RUTEO ESTATICO","DESPACHADO","BWO943",2,120],["VANS RUTEO ESTATICO","DESPACHADO","BWO943",4,63],["VANS RUTEO ESTATICO","DESPACHADO","BWO943",5,2],["VANS RUTEO ESTATICO","DESPACHADO","BWO943",6,8],["VANS RUTEO ESTATICO","DESPACHADO","CFD740",1,66],["VANS RUTEO ESTATICO","DESPACHADO","CFD740",3,74],["VANS RUTEO ESTATICO","DESPACHADO","CFD740",5,49],["VANS RUTEO ESTATICO","ETIQUETADO","BWO943",2,1],["VANS RUTEO ESTATICO","ETIQUETADO","CFD740",3,1],["VANS RUTEO ESTATICO","ETIQUETADO","CFD740",5,1],["VANS RUTEO ESTATICO","RECHAZADO","CFD740",1,1],["VANS RUTEO ESTATICO","RETIRADO","BWO943",2,1]];
 const SM={"ADICIONAL":"Listo para despacho","APROBADO":"Listo para despacho","ASIGNADO A FLOTA":"Pendiente","DESPACHADO":"Despachado","ETIQUETADO":"En proceso","RECHAZADO":"En gestión de devolución","RETIRADO":"Retirado de despacho"};
 const FM={"OF MOTORIZADOS":"T1","VANS RUTEO DINAMICO":"T1","VANS RUTEO ESTATICO":"T1","OLVA":"T3","ANDES":"T3","CTT NORTE CHICO":"T3","SIN FLOTA":"S/T"};
 const SC="SIN CLASIFICAR";
@@ -216,6 +226,9 @@ function rowKeys(d,list){const ks=[...new Set(list.map(r=>r[d]))];
   return ks.sort((a,b)=>a.localeCompare(b))}
 
 function render(){
+  const empty=!rows.length;
+  $("main").hidden=empty;$("empty").hidden=!empty;
+  if(empty){$("ttl").textContent="Status de despacho";$("sub").textContent="Carga el reporte Zeus (.xlsx o .csv) para clasificar cada envío por STATUS_DESPACHO y TIPO_FLOTA.";$("kpis").innerHTML="";return}
   const d=$("dim").value,list=filtered();
   const tot=list.reduce((a,r)=>a+r.n,0);
   const by={};for(const r of list)by[r.s]=(by[r.s]||0)+r.n;
@@ -242,7 +255,7 @@ function render(){
     keys.map(k=>`<tr><td>${esc(k)}</td>${sts.map(s=>cell(k,s,M[k][s]||0)).join("")}<td class="tot">${nf.format(rt(k))}</td></tr>`).join("")+
     `</tbody><tfoot><tr><td>Total general</td>${sts.map(s=>`<td>${nf.format(by[s])}</td>`).join("")}<td>${nf.format(tot)}</td></tr></tfoot>`;
   $("pv").dataset.tsv=[[DIMN[d],...sts,"Total general"],...keys.map(k=>[k,...sts.map(s=>M[k][s]||0),rt(k)]),["Total general",...sts.map(s=>by[s]),tot]].map(r=>r.join("\t")).join("\n");
-  $("foot").textContent=hasCodes?"Haz clic en un número de la tabla para ver los códigos de seguimiento de esa celda.":"Datos de ejemplo: resumen del Reporte Zeus del 08/12/2026. Carga el archivo completo para ver el detalle de códigos por celda.";
+  $("foot").textContent=hasCodes?"Haz clic en un número de la tabla para ver los códigos de seguimiento de esa celda.":"Este archivo no trae la columna «Codigo Seguimiento», por eso no hay detalle por celda.";
   if(sel)showDet();
 }
 
@@ -283,6 +296,7 @@ function parseFile(file){
 }
 
 $("pick").addEventListener("click",()=>$("file").click());
+$("pick2").addEventListener("click",()=>$("file").click());
 $("file").addEventListener("change",e=>{const f=e.target.files[0];if(f)parseFile(f);e.target.value=""});
 const dz=document.body;
 dz.addEventListener("dragover",e=>{e.preventDefault();$("drop").classList.add("drop")});
@@ -298,7 +312,7 @@ const copy=async(txt,btn,ok)=>{try{await navigator.clipboard.writeText(txt);$("m
 $("copy").addEventListener("click",()=>copy($("pv").dataset.tsv,null,"Tabla copiada: pégala en Excel."));
 $("dcopy").addEventListener("click",()=>copy(lastCodes.join("\n"),null,`${nf.format(lastCodes.length)} códigos copiados.`));
 
-setData(SAMPLE.map(a=>mk(a[0],a[1],a[2],a[3],a[4])),"Ejemplo: Reporte Zeus 08/12/2026",false);
+setData([],"Aún no hay archivo cargado",false);
 }
 </script>
 </body>
