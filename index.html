@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Status de despacho</title>
-<meta name="claude:search" content="Dashboard de status de despacho que lee un reporte Excel de envíos en el navegador. El usuario carga el archivo, se clasifica cada envío por STATUS_DESPACHO y TIPO_FLOTA, y se muestra una tabla dinámica con filtros por placa, vuelta y flota, barras apiladas y detalle de códigos por celda. Sugiere agrupar placas con posibles errores de tipeo, solo si el usuario lo acepta. Abre vacío hasta cargar un archivo. Estilo de horario suizo en blanco, negro y rojo.">
+<meta name="claude:search" content="Dashboard de status de despacho que lee un reporte Excel de envíos en el navegador. El usuario carga el archivo, se clasifica cada envío por STATUS_DESPACHO y TIPO_FLOTA, y se muestra una tabla dinámica con filtros por placa, vuelta y flota, barras apiladas y detalle de códigos por celda. Cruza con uno o varios reportes TMS por número de rastreo y filtra por turno. Sugiere agrupar placas con posibles errores de tipeo, solo si el usuario lo acepta. Abre vacío hasta cargar un archivo. Estilo de horario suizo en blanco, negro y rojo.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
 <style>
@@ -15,7 +15,7 @@
    TYPE Archivo expanded 800 for numerals and titles + Archivo text
    LAYOUT title + loader on top rule, status figures in a row, filters, bars, pivot; phone stacks */
 :root{color-scheme:light dark;--bg:light-dark(#fff,#0e0e0e);--ink:light-dark(#111,#f1f1f1);--mut:light-dark(#666,#a3a3a3);--rule:light-dark(#d9d9d9,#2c2c2c);--soft:light-dark(#f3f3f3,#1a1a1a);--red:#e4002b;
---c0:light-dark(#111,#f1f1f1);--c1:#e4002b;--c2:light-dark(#f39aa8,#8f2236);--c3:light-dark(#a8a8a8,#6a6a6a);--c4:light-dark(#555,#b8b8b8);--c5:light-dark(#d4d4d4,#3a3a3a);--c6:#f5a623}
+--c0:light-dark(#111,#f1f1f1);--c1:#e4002b;--c2:light-dark(#f39aa8,#8f2236);--c3:light-dark(#a8a8a8,#6a6a6a);--c4:light-dark(#555,#b8b8b8);--c5:light-dark(#d4d4d4,#3a3a3a);--c6:#f5a623;--c7:light-dark(#1f5fbf,#6ea1ec)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0}
@@ -88,7 +88,19 @@ td.tot{font-weight:700;background:var(--soft)}
 .sg label{display:flex;gap:8px;align-items:center;font-size:14px}
 .sg .btn{min-height:40px;padding:0 14px;font-size:15px}
 .sg.done{color:var(--mut)}
-@media(max-width:700px){.top{grid-template-columns:minmax(0,1fr)}.load{align-items:stretch}.src{text-align:left}.ctrl .btn{margin-left:0}.br{grid-template-columns:6.5em minmax(0,1fr) 4.2em;gap:8px}}
+.cruce{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:16px 40px;margin-top:6px}
+.cruce table td:first-child{white-space:normal}
+.chg{display:grid;gap:6px;align-content:start}
+.chg div{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}
+.chg b{font-stretch:112%;font-weight:800;font-size:22px;font-variant-numeric:tabular-nums;min-width:3.2em}
+.rule{font-size:13px;color:var(--mut)}
+.turnos{margin-top:12px;font-size:14px}
+.turnos summary{cursor:pointer;color:var(--mut);min-height:32px}
+.tg{display:flex;flex-wrap:wrap;gap:10px 18px;padding:8px 0}
+.tg label{display:grid;gap:4px;font-size:13px;color:var(--mut)}
+input[type=time]{font:16px Archivo,sans-serif;min-height:44px;padding:0 8px;border:1.5px solid var(--ink);background:var(--bg);color:var(--ink);border-radius:0}
+.chip{display:inline-block;font-size:13px;padding:1px 8px;border:1px solid var(--rule);margin-left:6px}
+@media(max-width:700px){.cruce{grid-template-columns:minmax(0,1fr)}.top{grid-template-columns:minmax(0,1fr)}.load{align-items:stretch}.src{text-align:left}.ctrl .btn{margin-left:0}.br{grid-template-columns:6.5em minmax(0,1fr) 4.2em;gap:8px}}
 @media(max-width:600px){table{font-size:13px}th,td{padding:6px 4px}th{min-width:4.6em}select{min-width:8em}}
 @media(prefers-reduced-motion:reduce){.st i{transition:none}}
 </style>
@@ -98,11 +110,11 @@ td.tot{font-weight:700;background:var(--soft)}
   <div class="top">
     <div>
       <h1 id="ttl">Status de despacho</h1>
-      <p class="sub" id="sub">Carga el reporte Zeus (.xlsx o .csv) para clasificar cada envío por STATUS_DESPACHO y TIPO_FLOTA.</p>
+      <p class="sub" id="sub">Carga el reporte Zeus y, si quieres cruzarlo, uno o varios reportes TMS.</p>
     </div>
     <div class="load" id="drop">
-      <input type="file" id="file" accept=".xlsx,.xls,.csv" hidden>
-      <button class="btn" id="pick" type="button">Cargar reporte</button>
+      <input type="file" id="file" accept=".xlsx,.xls,.csv" multiple hidden>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end"><button class="btn" id="pick" type="button">Cargar archivos</button><button class="btn ghost" id="clrTms" type="button" hidden>Quitar TMS</button></div>
       <div class="src" id="src">Cargando…</div>
     </div>
   </div>
@@ -111,21 +123,32 @@ td.tot{font-weight:700;background:var(--soft)}
 
 <main class="band" style="padding-top:0"><div class="wrap">
   <div class="empty" id="empty">
-    <b>Arrastra aquí el reporte Zeus o usa «Cargar reporte»</b>
-    <span>Verás los totales por STATUS_DESPACHO, el avance por tipo de flota y la tabla dinámica con filtros por placa, vuelta y flota.</span>
-    <button class="btn" id="pick2" type="button">Cargar reporte</button>
+    <b>Arrastra aquí el reporte Zeus y los reportes TMS</b>
+    <span>Puedes cargarlos juntos o por separado y en cualquier orden: la página reconoce cuál es cada uno. El TMS puede venir en uno o varios archivos. Se cruzan por Código Seguimiento = RASTREO.</span>
+    <button class="btn" id="pick2" type="button">Cargar archivos</button>
   </div>
   <div id="main" hidden>
   <section class="sug" id="sug" hidden aria-live="polite"></section>
+  <section id="cruceSec" hidden>
+    <h2>Cruce con TMS</h2>
+    <div class="cruce"><div class="scroll"><table id="cruceTab"></table></div><div class="chg" id="chg"></div></div>
+  </section>
   <div class="ctrl">
+    <label for="fTurno">Turno<select id="fTurno"></select></label>
     <label for="fPlaca">Placa<select id="fPlaca"></select></label>
     <label for="fVuelta">Vuelta<select id="fVuelta"></select></label>
     <label for="fFlota">Flota<select id="fFlota"></select></label>
+    <label for="fTms">Estado TMS<select id="fTms"></select></label>
     <label for="dim">Filas de la tabla<select id="dim">
-      <option value="t">Tipo flota</option><option value="f">Flota</option><option value="p">Placa</option><option value="v">Vuelta</option>
+      <option value="t">Tipo flota</option><option value="f">Flota</option><option value="p">Placa</option><option value="v">Vuelta</option><option value="u">Turno</option><option value="m">Estado TMS</option>
     </select></label>
     <button class="btn ghost" id="reset" type="button">Quitar filtros</button>
   </div>
+  <details class="turnos"><summary id="tsum">Horario de turnos (según «Fecha Registro» de Zeus)</summary>
+    <div class="tg"><label for="tM">Mañana desde<input type="time" id="tM" step="60"></label><label for="tT">Tarde desde<input type="time" id="tT" step="60"></label><label for="tN">Noche desde<input type="time" id="tN" step="60"></label>
+    <button class="btn ghost" id="tReset" type="button" style="align-self:end">Restablecer</button></div>
+    <p class="rule" style="margin:0">Cada turno va desde su hora de inicio hasta la hora de inicio del siguiente. Se guarda en este navegador.</p>
+  </details>
 
   <h2 id="h2bars">Avance por tipo de flota</h2>
   <div class="bars" id="bars"></div>
@@ -155,18 +178,49 @@ td.tot{font-weight:700;background:var(--soft)}
 const SM={"ADICIONAL":"Listo para despacho","APROBADO":"Listo para despacho","ASIGNADO A FLOTA":"Pendiente","DESPACHADO":"Despachado","ETIQUETADO":"En proceso","RECHAZADO":"En gestión de devolución","RETIRADO":"Retirado de despacho"};
 const FM={"OF MOTORIZADOS":"T1","VANS RUTEO DINAMICO":"T1","VANS RUTEO ESTATICO":"T1","OLVA":"T3","ANDES":"T3","CTT NORTE CHICO":"T3","SIN FLOTA":"S/T"};
 const SC="SIN CLASIFICAR";
-const ORDER=["Despachado","Listo para despacho","Pendiente","En proceso","Retirado de despacho","En gestión de devolución",SC];
-const COL={"Despachado":"--c0","Listo para despacho":"--c1","Pendiente":"--c2","En proceso":"--c3","Retirado de despacho":"--c4","En gestión de devolución":"--c5",[SC]:"--c6"};
-const DIMN={t:"tipo de flota",f:"flota",p:"placa",v:"vuelta"};
+const PV="Gestión post venta";
+const ORDER=["Despachado","Listo para despacho","Pendiente","En proceso",PV,"Retirado de despacho","En gestión de devolución",SC];
+const COL={"Despachado":"--c0","Listo para despacho":"--c1","Pendiente":"--c2","En proceso":"--c3",[PV]:"--c7","Retirado de despacho":"--c4","En gestión de devolución":"--c5",[SC]:"--c6"};
+const DIMN={t:"tipo de flota",f:"flota",p:"placa",v:"vuelta",u:"turno",m:"estado TMS"};
+// Reglas del cruce con TMS: devuelve el status final o null para respetar el status de Zeus
+const TMS_RULES=[
+  {k:["CUARENTENA"],to:PV,txt:"Gestión post venta"},
+  {k:["EN BODEGA CROSSDOCK"],to:null,txt:"Se respeta el status de Zeus"},
+  {k:["EN REPARTO","ENTREGADO","EXCEPCION DE ENTREGA"],to:"Despachado",txt:"Se agrupa con Despachado"}];
+const tmsRule=e=>TMS_RULES.find(r=>r.k.includes(norm(e)));
+const NOTMS="(no está en TMS)";
 const $=id=>document.getElementById(id);
 const nf=new Intl.NumberFormat("es-PE");
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const norm=s=>String(s??"").normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/\s+/g," ").trim().toUpperCase();
 const blank=s=>{const t=String(s??"").trim();return t===""?"(vacío)":t};
 const cls=(m,v)=>{const k=norm(v);return k===""?"(vacío)":(m[k]||SC)};
-const mk=(f,e,p,v,n,c,x)=>({f:blank(f),e:blank(e),p:blank(p),p0:blank(p),v:blank(v),n,c:c||"",x:x||{},s:cls(SM,e),t:cls(FM,f)});
+const mk=(f,e,p,v,n,c,x,h)=>{const s=cls(SM,e);return {f:blank(f),e:blank(e),p:blank(p),p0:blank(p),v:blank(v),n,c:c||"",x:x||{},s,s0:s,m:NOTMS,mf:"",t:cls(FM,f),h:h??null,u:""}};
 
-let rows=[],hasCodes=false,sel=null,lastCodes=[],sugs=[];
+let rows=[],hasCodes=false,sel=null,lastCodes=[],sugs=[],zeusName="",tms=new Map(),tmsFiles=[];
+
+// --- Turnos (minutos desde medianoche) ---
+const TDEF={M:"06:00",T:"14:00",N:"22:00"},TLS="status-despacho-turnos-v1";
+let tcfg={...TDEF};try{Object.assign(tcfg,JSON.parse(localStorage.getItem(TLS)||"{}"))}catch(e){}
+const mins=t=>{const m=/^(\d{1,2}):(\d{2})/.exec(t||"");return m?(+m[1])*60+(+m[2]):null};
+function turnoDe(h){
+  if(h==null)return "(sin hora)";
+  const T=[["Mañana",mins(tcfg.M)],["Tarde",mins(tcfg.T)],["Noche",mins(tcfg.N)]].filter(x=>x[1]!=null).sort((a,b)=>a[1]-b[1]);
+  if(!T.length)return "(sin hora)";
+  let r=T[T.length-1][0];for(const [n,st] of T)if(h>=st)r=n;return r}
+const applyTurnos=()=>{for(const r of rows)r.u=turnoDe(r.h)};
+function showTcfg(){$("tM").value=tcfg.M;$("tT").value=tcfg.T;$("tN").value=tcfg.N;
+  $("tsum").textContent=`Horario de turnos: mañana ${tcfg.M}, tarde ${tcfg.T}, noche ${tcfg.N} (según «Fecha Registro» de Zeus)`}
+function minOfDay(v){
+  if(v instanceof Date&&!isNaN(v))return v.getHours()*60+v.getMinutes();
+  if(typeof v==="number"&&isFinite(v)){const f=v-Math.floor(v);return Math.round(f*1440)%1440}
+  const m=/(\d{1,2}):(\d{2})/.exec(String(v||""));return m?(+m[1])*60+(+m[2]):null}
+
+// --- Cruce TMS ---
+function applyTms(){
+  for(const r of rows){const t=tms.get(r.c);
+    if(!t){r.m=NOTMS;r.mf="";r.s=r.s0;continue}
+    r.m=t.e;r.mf=t.f;const rule=tmsRule(t.e);r.s=rule&&rule.to?rule.to:r.s0}}
 
 // --- Placas con posible error de tipeo: se sugieren, solo se agrupan si el usuario acepta ---
 const CONF={O:"0",Q:"0",D:"0",I:"1",L:"1",S:"5",B:"8",Z:"2",G:"6"};
@@ -208,27 +262,35 @@ $("sug").addEventListener("click",e=>{
   else if(b.dataset.act==="undo"){for(const p of b.dataset.g.split("|"))delete alias[p];placasChanged()}
 });
 
-function setData(r,label,codes){rows=r;hasCodes=codes;sel=null;$("det").hidden=true;$("src").textContent=label;applyAlias();fillFilters();renderSug();render()}
+function setSrc(){
+  const z=zeusName?`Zeus: ${zeusName} · ${nf.format(rows.length)} filas`:"Falta el reporte Zeus";
+  const t=tmsFiles.length?`TMS: ${tmsFiles.length} archivo${tmsFiles.length>1?"s":""} · ${nf.format(tms.size)} rastreos`:"Sin TMS (solo status Zeus)";
+  $("src").textContent=z+" | "+t;$("clrTms").hidden=!tmsFiles.length}
+function refresh(){sel=null;$("det").hidden=true;applyAlias();applyTms();applyTurnos();setSrc();fillFilters();renderSug();render()}
 
 function fillFilters(){
   const opt=(id,k,sortNum)=>{const prev=$(id).value;const vals=[...new Set(rows.map(r=>r[k]))].sort((a,b)=>sortNum?(+a-+b)||String(a).localeCompare(b):String(a).localeCompare(b));
     $(id).innerHTML='<option value="">(Todas)</option>'+vals.map(v=>`<option value="${esc(v)}">${esc(v)}</option>`).join("");
     if(prev&&vals.includes(prev))$(id).value=prev};
-  opt("fPlaca","p");opt("fVuelta","v",true);opt("fFlota","f");
+  opt("fPlaca","p");opt("fVuelta","v",true);opt("fFlota","f");opt("fTms","m");
+  const prev=$("fTurno").value,us=["Mañana","Tarde","Noche","(sin hora)"].filter(u=>rows.some(r=>r.u===u));
+  $("fTurno").innerHTML='<option value="">(Todos)</option>'+us.map(u=>`<option value="${u}">${u} · ${nf.format(rows.filter(r=>r.u===u).length)}</option>`).join("");
+  if(us.includes(prev))$("fTurno").value=prev;
 }
 
-function filtered(){const P=$("fPlaca").value,V=$("fVuelta").value,F=$("fFlota").value;
-  return rows.filter(r=>(!P||r.p===P)&&(!V||r.v===V)&&(!F||r.f===F))}
+function filtered(){const P=$("fPlaca").value,V=$("fVuelta").value,F=$("fFlota").value,U=$("fTurno").value,M=$("fTms").value;
+  return rows.filter(r=>(!P||r.p===P)&&(!V||r.v===V)&&(!F||r.f===F)&&(!U||r.u===U)&&(!M||r.m===M))}
 
 function rowKeys(d,list){const ks=[...new Set(list.map(r=>r[d]))];
   if(d==="t"){const o=["T1","T3","S/T"];return ks.sort((a,b)=>(o.indexOf(a)+1||9)-(o.indexOf(b)+1||9)||a.localeCompare(b))}
+  if(d==="u"){const o=["Mañana","Tarde","Noche","(sin hora)"];return ks.sort((a,b)=>o.indexOf(a)-o.indexOf(b))}
   if(d==="v")return ks.sort((a,b)=>(+a-+b)||a.localeCompare(b));
   return ks.sort((a,b)=>a.localeCompare(b))}
 
 function render(){
   const empty=!rows.length;
   $("main").hidden=empty;$("empty").hidden=!empty;
-  if(empty){$("ttl").textContent="Status de despacho";$("sub").textContent="Carga el reporte Zeus (.xlsx o .csv) para clasificar cada envío por STATUS_DESPACHO y TIPO_FLOTA.";$("kpis").innerHTML="";return}
+  if(empty){$("ttl").textContent="Status de despacho";$("sub").textContent=tmsFiles.length?`TMS cargado (${nf.format(tms.size)} rastreos). Ahora carga el reporte Zeus.`:"Carga el reporte Zeus y, si quieres cruzarlo, uno o varios reportes TMS.";$("kpis").innerHTML="";$("cruceSec").hidden=true;return}
   const d=$("dim").value,list=filtered();
   const tot=list.reduce((a,r)=>a+r.n,0);
   const by={};for(const r of list)by[r.s]=(by[r.s]||0)+r.n;
@@ -236,8 +298,10 @@ function render(){
   const pct=n=>!tot?0:(n>0&&n/tot<.005?"<1":Math.round(n/tot*100));
   // headline
   const dsp=by["Despachado"]||0,lis=by["Listo para despacho"]||0,pen=by["Pendiente"]||0,pro=by["En proceso"]||0;
-  $("ttl").innerHTML=tot?`${nf.format(dsp)} de ${nf.format(tot)} envíos despachados (${pct(dsp)} %); <em>${nf.format(lis)} listos para salir</em>`:"Sin envíos con estos filtros";
-  $("sub").textContent=tot?`${nf.format(pro)} siguen en proceso (etiquetados) y ${nf.format(pen)} están asignados a flota pendientes de despacho.`:"Cambia los filtros o carga otro reporte.";
+  $("ttl").innerHTML=tot?`${nf.format(dsp)} de ${nf.format(tot)} envíos despachados (${pct(dsp)} %); <em>${lis?`${nf.format(lis)} listos para salir`:`${nf.format(pen)} pendientes de despacho`}</em>`:"Sin envíos con estos filtros";
+  const pv=by[PV]||0,U=$("fTurno").value;
+  $("sub").textContent=tot?`${U?"Turno "+U.toLowerCase()+": ":""}${nf.format(pro)} siguen en proceso y ${nf.format(pen)} están asignados a flota pendientes de despacho${pv?`; ${nf.format(pv)} en gestión post venta (cuarentena TMS)`:""}.${tmsFiles.length?" Status cruzado con TMS.":" Solo status Zeus: carga el TMS para cruzarlo."}`:"Cambia los filtros o carga otro reporte.";
+  renderCruce(list);
   // kpis
   $("kpis").innerHTML=`<div class="k"><b>${nf.format(tot)}</b><span>Total envíos</span><small>100 %</small></div>`+
     sts.map(s=>`<div class="k"><b>${nf.format(by[s])}</b><span><i class="sw" style="background:var(${COL[s]})"></i>${esc(s)}</span><small>${pct(by[s])} %</small></div>`).join("");
@@ -259,51 +323,74 @@ function render(){
   if(sel)showDet();
 }
 
+function renderCruce(list){
+  $("cruceSec").hidden=!tmsFiles.length;if(!tmsFiles.length)return;
+  const c={};for(const r of list)c[r.m]=(c[r.m]||0)+r.n;
+  const ks=Object.keys(c).sort((a,b)=>(a===NOTMS)-(b===NOTMS)||c[b]-c[a]);
+  $("cruceTab").innerHTML=`<thead><tr><th>Estado TMS</th><th>Pedidos</th><th style="text-align:left">Regla aplicada</th></tr></thead><tbody>`+
+    ks.map(k=>{const r=k===NOTMS?null:tmsRule(k);return `<tr><td>${esc(k)}</td><td>${nf.format(c[k])}</td><td style="text-align:left;white-space:normal">${k===NOTMS?"Se mantiene el status de Zeus":r?esc(r.txt):'Sin regla: se mantiene el status de Zeus<span class="chip">revisar</span>'}</td></tr>`}).join("")+"</tbody>";
+  const ch={};let n=0;for(const r of list)if(r.s!==r.s0){const k=r.s0+"|"+r.s;ch[k]=(ch[k]||0)+r.n;n+=r.n}
+  $("chg").innerHTML=`<div><b>${nf.format(n)}</b><span>pedidos cambiaron de status con el cruce</span></div>`+
+    Object.entries(ch).sort((a,b)=>b[1]-a[1]).map(([k,v])=>{const [a,b]=k.split("|");return `<div><b>${nf.format(v)}</b><span>${esc(a)} → <strong>${esc(b)}</strong></span></div>`}).join("");
+}
+
 function showDet(){
   const d=$("dim").value,list=filtered().filter(r=>r[d]===sel.k&&r.s===sel.s);
   if(!list.length){$("det").hidden=true;sel=null;return}
   lastCodes=list.map(r=>r.c);
   $("dt").textContent=`${sel.s} · ${sel.k} — ${nf.format(list.length)} envíos`;
   const extra=["Nombre de Tienda","Fecha Registro"];
-  $("dtab").innerHTML=`<thead><tr><th>Código Seguimiento</th><th>Estado</th><th>Flota</th><th>Placa</th><th>Vuelta</th>${extra.map(e=>`<th>${e}</th>`).join("")}</tr></thead><tbody>`+
-    list.slice(0,1000).map(r=>`<tr><td>${esc(r.c)}</td><td>${esc(r.e)}</td><td>${esc(r.f)}</td><td>${esc(r.p)}${r.p0!==r.p?` <small>(orig. ${esc(r.p0)})</small>`:""}</td><td>${esc(r.v)}</td>${extra.map(e=>`<td>${esc(r.x[e]??"")}</td>`).join("")}</tr>`).join("")+
-    (list.length>1000?`<tr><td colspan="7">Se muestran 1.000 de ${nf.format(list.length)}; «Copiar códigos» copia todos.</td></tr>`:"")+"</tbody>";
+  $("dtab").innerHTML=`<thead><tr><th>Código Seguimiento</th><th>Estado Zeus</th><th>Estado TMS</th><th>Fecha estado TMS</th><th>Turno</th><th>Flota</th><th>Placa</th><th>Vuelta</th>${extra.map(e=>`<th>${e}</th>`).join("")}</tr></thead><tbody>`+
+    list.slice(0,1000).map(r=>`<tr><td>${esc(r.c)}</td><td>${esc(r.e)}</td><td>${esc(r.m)}</td><td>${esc(r.mf)}</td><td>${esc(r.u)}</td><td>${esc(r.f)}</td><td>${esc(r.p)}${r.p0!==r.p?` <small>(orig. ${esc(r.p0)})</small>`:""}</td><td>${esc(r.v)}</td>${extra.map(e=>`<td>${esc(r.x[e]??"")}</td>`).join("")}</tr>`).join("")+
+    (list.length>1000?`<tr><td colspan="10">Se muestran 1.000 de ${nf.format(list.length)}; «Copiar códigos» copia todos.</td></tr>`:"")+"</tbody>";
   $("det").hidden=false;
 }
 
 function fmtDate(v){if(v instanceof Date&&!isNaN(v)){const p=n=>String(n).padStart(2,"0");return `${p(v.getDate())}/${p(v.getMonth()+1)}/${v.getFullYear()} ${p(v.getHours())}:${p(v.getMinutes())}`}return v}
 
-function parseFile(file){
-  $("src").textContent="Leyendo "+file.name+"…";
-  const rd=new FileReader();
-  rd.onprogress=e=>{if(e.lengthComputable)$("src").textContent=`Leyendo ${Math.round(e.loaded/e.total*100)} %…`};
-  rd.onerror=()=>{$("src").innerHTML='<span class="err">No se pudo leer el archivo.</span>'};
-  rd.onload=()=>{
+const readBuf=f=>new Promise((ok,ko)=>{const rd=new FileReader();rd.onload=()=>ok(rd.result);rd.onerror=()=>ko(new Error("No se pudo leer "+f.name));rd.readAsArrayBuffer(f)});
+
+async function parseFiles(files){
+  files=[...files];if(!files.length)return;
+  const errs=[];let zeusDone=false,tmsAdded=0;
+  try{if(!window.XLSX)throw new Error("No cargó la librería de Excel; revisa tu conexión.")}catch(e){$("src").innerHTML=`<span class="err">${esc(e.message)}</span>`;return}
+  for(let i=0;i<files.length;i++){const file=files[i];
+    $("src").textContent=`Leyendo ${i+1} de ${files.length}: ${file.name}…`;
+    await new Promise(r=>setTimeout(r,0));
     try{
-      if(!window.XLSX)throw new Error("No cargó la librería de Excel; revisa tu conexión.");
-      const wb=XLSX.read(new Uint8Array(rd.result),{type:"array",cellDates:true});
-      const ws=wb.Sheets[wb.SheetNames[0]];
-      const data=XLSX.utils.sheet_to_json(ws,{defval:""});
-      if(!data.length)throw new Error("La hoja está vacía.");
+      const wb=XLSX.read(new Uint8Array(await readBuf(file)),{type:"array",cellDates:true});
+      const data=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{defval:""});
+      if(!data.length)throw new Error("la hoja está vacía");
       const hdr=Object.keys(data[0]),find=n=>hdr.find(h=>norm(h)===norm(n));
-      const hE=find("Estado"),hF=find("Flota"),hP=find("Placa"),hV=find("Vuelta"),hC=find("Codigo Seguimiento");
-      if(!hE||!hF)throw new Error("No encontré las columnas «Estado» y «Flota» en la primera hoja.");
-      const r=data.map(o=>mk(o[hF],o[hE],hP?o[hP]:"",hV?o[hV]:"",1,hC?String(o[hC]):"",{"Nombre de Tienda":o[find("Nombre de Tienda")]??"","Fecha Registro":fmtDate(o[find("Fecha Registro")]??"")}));
-      setData(r,`${file.name} · ${nf.format(r.length)} filas`,!!hC);
-    }catch(err){$("src").innerHTML=`<span class="err">${esc(err.message)}</span>`}
-  };
-  rd.readAsArrayBuffer(file);
+      const hR=find("RASTREO"),hS=find("ESTADO_TMS");
+      if(hR&&hS){ // ---- TMS ----
+        const hF=find("FECHA_ESTADO");
+        for(const o of data){const k=String(o[hR]).trim();if(!k)continue;
+          const raw=hF?o[hF]:"",ts=raw instanceof Date?raw.getTime():(Date.parse(String(raw).replace(" ","T"))||0),prev=tms.get(k);
+          if(!prev||ts>=prev.ts)tms.set(k,{e:blank(o[hS]),f:String(fmtDate(raw)),ts})}
+        tmsFiles.push(file.name);tmsAdded++;continue}
+      const hE=find("Estado"),hF=find("Flota"),hP=find("Placa"),hV=find("Vuelta"),hC=find("Codigo Seguimiento"),hT=find("Nombre de Tienda"),hD=find("Fecha Registro");
+      if(!hE||!hF)throw new Error("no parece Zeus (Estado, Flota) ni TMS (RASTREO, ESTADO_TMS)");
+      rows=data.map(o=>mk(o[hF],o[hE],hP?o[hP]:"",hV?o[hV]:"",1,hC?String(o[hC]).trim():"",{"Nombre de Tienda":hT?o[hT]:"","Fecha Registro":hD?fmtDate(o[hD]):""},hD?minOfDay(o[hD]):null));
+      hasCodes=!!hC;zeusName=file.name;zeusDone=true;
+    }catch(e){errs.push(`${file.name}: ${e.message}`)}
+  }
+  refresh();
+  if(errs.length)$("src").innerHTML=esc($("src").textContent)+`<br><span class="err">${esc(errs.join(" · "))}</span>`;
 }
 
 $("pick").addEventListener("click",()=>$("file").click());
 $("pick2").addEventListener("click",()=>$("file").click());
-$("file").addEventListener("change",e=>{const f=e.target.files[0];if(f)parseFile(f);e.target.value=""});
+$("file").addEventListener("change",e=>{parseFiles(e.target.files);e.target.value=""});
+$("clrTms").addEventListener("click",()=>{tms=new Map();tmsFiles=[];$("fTms").value="";refresh()});
+for(const k of ["M","T","N"])$("t"+k).addEventListener("change",e=>{if(!e.target.value)return;tcfg[k]=e.target.value;try{localStorage.setItem(TLS,JSON.stringify(tcfg))}catch(x){}showTcfg();applyTurnos();fillFilters();render()});
+$("tReset").addEventListener("click",()=>{tcfg={...TDEF};try{localStorage.removeItem(TLS)}catch(x){}showTcfg();applyTurnos();fillFilters();render()});
 const dz=document.body;
 dz.addEventListener("dragover",e=>{e.preventDefault();$("drop").classList.add("drop")});
 dz.addEventListener("dragleave",e=>{if(!e.relatedTarget)$("drop").classList.remove("drop")});
-dz.addEventListener("drop",e=>{e.preventDefault();$("drop").classList.remove("drop");const f=e.dataTransfer.files[0];if(f)parseFile(f)});
-for(const id of ["fPlaca","fVuelta","fFlota","dim"])$(id).addEventListener("change",()=>{if(id==="dim")sel=null,$("det").hidden=true;render()});
-$("reset").addEventListener("click",()=>{for(const id of ["fPlaca","fVuelta","fFlota"])$(id).value="";render()});
+dz.addEventListener("drop",e=>{e.preventDefault();$("drop").classList.remove("drop");parseFiles(e.dataTransfer.files)});
+for(const id of ["fTurno","fPlaca","fVuelta","fFlota","fTms","dim"])$(id).addEventListener("change",()=>{if(id==="dim")sel=null,$("det").hidden=true;render()});
+$("reset").addEventListener("click",()=>{for(const id of ["fTurno","fPlaca","fVuelta","fFlota","fTms"])$(id).value="";render()});
 const pickCell=t=>{const c=t.closest&&t.closest(".cell");if(!c)return;sel={k:c.dataset.k,s:c.dataset.s};render();$("det").scrollIntoView({behavior:"smooth",block:"nearest"})};
 $("pv").addEventListener("click",e=>pickCell(e.target));
 $("pv").addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();pickCell(e.target)}});
@@ -312,7 +399,7 @@ const copy=async(txt,btn,ok)=>{try{await navigator.clipboard.writeText(txt);$("m
 $("copy").addEventListener("click",()=>copy($("pv").dataset.tsv,null,"Tabla copiada: pégala en Excel."));
 $("dcopy").addEventListener("click",()=>copy(lastCodes.join("\n"),null,`${nf.format(lastCodes.length)} códigos copiados.`));
 
-setData([],"Aún no hay archivo cargado",false);
+showTcfg();refresh();
 }
 </script>
 </body>
