@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Status de despacho</title>
-<meta name="claude:search" content="Dashboard de status de despacho que lee un reporte Excel de envíos en el navegador. El usuario carga el archivo, se clasifica cada envío por STATUS_DESPACHO y TIPO_FLOTA, y se muestra una tabla dinámica con filtros por placa, vuelta y flota, barras apiladas y detalle de códigos por celda. Cruza con uno o varios reportes TMS por número de rastreo y filtra por turno. Sugiere agrupar placas con posibles errores de tipeo, solo si el usuario lo acepta. Abre vacío hasta cargar un archivo. Estilo de horario suizo en blanco, negro y rojo.">
+<meta name="claude:search" content="Dashboard de status de despacho que lee un reporte Excel de envíos en el navegador. El usuario carga el archivo, se clasifica cada envío por STATUS_DESPACHO y TIPO_FLOTA, y se muestra una tabla dinámica con filtros por placa, vuelta y flota, barras apiladas y detalle de códigos por celda. Cruza con uno o varios reportes TMS por número de rastreo y filtra por turno asignado a cada flota. Incluye un módulo para marcar registros como inventariados con su motivo. Sugiere agrupar placas con posibles errores de tipeo, solo si el usuario lo acepta. Abre vacío hasta cargar un archivo. Estilo de horario suizo en blanco, negro y rojo.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
 <style>
@@ -15,7 +15,7 @@
    TYPE Archivo expanded 800 for numerals and titles + Archivo text
    LAYOUT title + loader on top rule, status figures in a row, filters, bars, pivot; phone stacks */
 :root{color-scheme:light dark;--bg:light-dark(#fff,#0e0e0e);--ink:light-dark(#111,#f1f1f1);--mut:light-dark(#666,#a3a3a3);--rule:light-dark(#d9d9d9,#2c2c2c);--soft:light-dark(#f3f3f3,#1a1a1a);--red:#e4002b;
---c0:light-dark(#111,#f1f1f1);--c1:#e4002b;--c2:light-dark(#f39aa8,#8f2236);--c3:light-dark(#a8a8a8,#6a6a6a);--c4:light-dark(#555,#b8b8b8);--c5:light-dark(#d4d4d4,#3a3a3a);--c6:#f5a623;--c7:light-dark(#1f5fbf,#6ea1ec)}
+--c0:light-dark(#111,#f1f1f1);--c1:#e4002b;--c2:light-dark(#f39aa8,#8f2236);--c3:light-dark(#a8a8a8,#6a6a6a);--c4:light-dark(#555,#b8b8b8);--c5:light-dark(#d4d4d4,#3a3a3a);--c6:#f5a623;--c7:light-dark(#1f5fbf,#6ea1ec);--c8:light-dark(#c9a04a,#a8822f);--c9:light-dark(#0f8b8d,#3cc3c5)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0}
@@ -99,8 +99,23 @@ td.tot{font-weight:700;background:var(--soft)}
 .tg{display:flex;flex-wrap:wrap;gap:10px 18px;padding:8px 0}
 .tg label{display:grid;gap:4px;font-size:13px;color:var(--mut)}
 input[type=time]{font:16px Archivo,sans-serif;min-height:44px;padding:0 8px;border:1.5px solid var(--ink);background:var(--bg);color:var(--ink);border-radius:0}
+.inv{border-top:2px solid var(--ink);margin-top:28px;padding-top:4px}
+.invg{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:20px 40px}
+.invf{display:grid;gap:12px;align-content:start}
+.invf label{display:grid;gap:4px;font-size:13px;color:var(--mut)}
+textarea,input[type=text]{font:16px Archivo,sans-serif;padding:10px;border:1.5px solid var(--ink);background:var(--bg);color:var(--ink);border-radius:0;width:100%}
+textarea{min-height:150px;resize:vertical;font-variant-numeric:tabular-nums}
+input[type=text]{min-height:44px}
+textarea:focus-visible,input[type=text]:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.cnt{font-size:13px;color:var(--mut)}
+.res{font-size:14px;padding:10px 12px;background:var(--soft)}
+.res[hidden]{display:none}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.btn:disabled{opacity:.4;cursor:default}
+.warn{border:2px solid var(--c6);padding:10px 14px;margin-top:12px;font-size:14px}
+.warn[hidden]{display:none}
 .chip{display:inline-block;font-size:13px;padding:1px 8px;border:1px solid var(--rule);margin-left:6px}
-@media(max-width:700px){.cruce{grid-template-columns:minmax(0,1fr)}.top{grid-template-columns:minmax(0,1fr)}.load{align-items:stretch}.src{text-align:left}.ctrl .btn{margin-left:0}.br{grid-template-columns:6.5em minmax(0,1fr) 4.2em;gap:8px}}
+@media(max-width:700px){.invg{grid-template-columns:minmax(0,1fr)}.cruce{grid-template-columns:minmax(0,1fr)}.top{grid-template-columns:minmax(0,1fr)}.load{align-items:stretch}.src{text-align:left}.ctrl .btn{margin-left:0}.br{grid-template-columns:6.5em minmax(0,1fr) 4.2em;gap:8px}}
 @media(max-width:600px){table{font-size:13px}th,td{padding:6px 4px}th{min-width:4.6em}select{min-width:8em}}
 @media(prefers-reduced-motion:reduce){.st i{transition:none}}
 </style>
@@ -140,15 +155,11 @@ input[type=time]{font:16px Archivo,sans-serif;min-height:44px;padding:0 8px;bord
     <label for="fFlota">Flota<select id="fFlota"></select></label>
     <label for="fTms">Estado TMS<select id="fTms"></select></label>
     <label for="dim">Filas de la tabla<select id="dim">
-      <option value="t">Tipo flota</option><option value="f">Flota</option><option value="p">Placa</option><option value="v">Vuelta</option><option value="u">Turno</option><option value="m">Estado TMS</option>
+      <option value="t">Tipo flota</option><option value="f">Flota</option><option value="p">Placa</option><option value="v">Vuelta</option><option value="u">Turno</option><option value="m">Estado TMS</option><option value="i">Motivo inventario</option>
     </select></label>
     <button class="btn ghost" id="reset" type="button">Quitar filtros</button>
   </div>
-  <details class="turnos"><summary id="tsum">Horario de turnos (según «Fecha Registro» de Zeus)</summary>
-    <div class="tg"><label for="tM">Mañana desde<input type="time" id="tM" step="60"></label><label for="tT">Tarde desde<input type="time" id="tT" step="60"></label><label for="tN">Noche desde<input type="time" id="tN" step="60"></label>
-    <button class="btn ghost" id="tReset" type="button" style="align-self:end">Restablecer</button></div>
-    <p class="rule" style="margin:0">Cada turno va desde su hora de inicio hasta la hora de inicio del siguiente. Se guarda en este navegador.</p>
-  </details>
+  <div class="warn" id="tWarn" hidden></div>
 
   <h2 id="h2bars">Avance por tipo de flota</h2>
   <div class="bars" id="bars"></div>
@@ -169,6 +180,29 @@ input[type=time]{font:16px Archivo,sans-serif;min-height:44px;padding:0 8px;bord
 
   <p class="note" id="foot"></p>
   </div>
+
+  <section class="inv" id="invSec">
+    <h2>Inventariado</h2>
+    <div class="invg">
+      <form class="invf" id="invForm" novalidate>
+        <label for="invCodes">Códigos de seguimiento (pega una columna de Excel, o sepáralos con espacios o comas)<textarea id="invCodes" spellcheck="false" placeholder="240111000015877057&#10;240111000015877059"></textarea></label>
+        <span class="cnt" id="invCnt">0 códigos</span>
+        <label for="invMot">Motivo<input type="text" id="invMot" list="invMots" autocomplete="off" placeholder="Ej.: Conteo cíclico, Producto dañado"></label>
+        <datalist id="invMots"></datalist>
+        <div class="row"><button class="btn" type="submit">Marcar como inventariado</button></div>
+        <div class="res" id="invRes" hidden aria-live="polite"></div>
+      </form>
+      <div>
+        <div class="scroll"><table id="invTab"></table></div>
+        <div class="row" style="margin-top:12px">
+          <button class="btn ghost" id="invExp" type="button">Descargar CSV</button>
+          <button class="btn ghost" id="invCopy" type="button">Copiar lista</button>
+          <input type="file" id="invFile" accept=".csv,.txt" hidden><button class="btn ghost" id="invImp" type="button">Importar CSV</button>
+        </div>
+        <p class="rule" id="invNote"></p>
+      </div>
+    </div>
+  </section>
   <p class="note">El archivo se procesa solo en tu navegador; no se envía a ningún servidor. Estados o flotas nuevos aparecen como «SIN CLASIFICAR» para agregarlos a las reglas.</p>
 </div></main>
 
@@ -179,14 +213,30 @@ const SM={"ADICIONAL":"Listo para despacho","APROBADO":"Listo para despacho","AS
 const FM={"OF MOTORIZADOS":"T1","VANS RUTEO DINAMICO":"T1","VANS RUTEO ESTATICO":"T1","OLVA":"T3","ANDES":"T3","CTT NORTE CHICO":"T3","SIN FLOTA":"S/T"};
 const SC="SIN CLASIFICAR";
 const PV="Gestión post venta";
-const ORDER=["Despachado","Listo para despacho","Pendiente","En proceso",PV,"Retirado de despacho","En gestión de devolución",SC];
-const COL={"Despachado":"--c0","Listo para despacho":"--c1","Pendiente":"--c2","En proceso":"--c3",[PV]:"--c7","Retirado de despacho":"--c4","En gestión de devolución":"--c5",[SC]:"--c6"};
-const DIMN={t:"tipo de flota",f:"flota",p:"placa",v:"vuelta",u:"turno",m:"estado TMS"};
+const INV="Inventariado";
+// Nombres de status tomados de SM: si cambias un nombre en SM, el resto del tablero lo sigue
+const S_DSP=SM["DESPACHADO"],S_LIS=SM["APROBADO"],S_PEN=SM["ASIGNADO A FLOTA"],S_PRO=SM["ETIQUETADO"],S_DEV=SM["RECHAZADO"];
+const ORDER=[...new Set([S_DSP,S_LIS,S_PEN,SM["ANCLADO"],S_PRO,INV,PV,SM["RETIRADO"],S_DEV,...Object.values(SM),SC].filter(Boolean))];
+const COL={[S_DSP]:"--c0",[S_LIS]:"--c1",[S_PEN]:"--c2",[S_PRO]:"--c3",[INV]:"--c9",[PV]:"--c7",[SM["RETIRADO"]]:"--c4",[S_DEV]:"--c5",[SC]:"--c6"};
+if(SM["ANCLADO"]&&!COL[SM["ANCLADO"]])COL[SM["ANCLADO"]]="--c8";
+const colOf=s=>COL[s]||"--c3";
+// Turno de cada flota (edítalo aquí). Las flotas sin turno aparecen como «Sin turno asignado».
+const TURNO_FLOTA={
+  "OF MOTORIZADOS":"",
+  "VANS RUTEO DINAMICO":"",
+  "VANS RUTEO ESTATICO":"",
+  "OLVA":"",
+  "ANDES":"",
+  "CTT NORTE CHICO":"",
+  "SIN FLOTA":""};
+const NOTURNO="Sin turno asignado";
+const DIMN={t:"tipo de flota",f:"flota",p:"placa",v:"vuelta",u:"turno",m:"estado TMS",i:"motivo inventario"};
 // Reglas del cruce con TMS: devuelve el status final o null para respetar el status de Zeus
 const TMS_RULES=[
   {k:["CUARENTENA"],to:PV,txt:"Gestión post venta"},
   {k:["EN BODEGA CROSSDOCK"],to:null,txt:"Se respeta el status de Zeus"},
-  {k:["EN REPARTO","ENTREGADO","EXCEPCION DE ENTREGA"],to:"Despachado",txt:"Se agrupa con Despachado"}];
+  {k:["EN REPARTO","ENTREGADO","EXCEPCION DE ENTREGA"],to:S_DSP,txt:"Se agrupa con "+S_DSP},
+  {k:["RECHAZADO"],to:S_DEV,txt:"Se agrupa con "+S_DEV}];
 const tmsRule=e=>TMS_RULES.find(r=>r.k.includes(norm(e)));
 const NOTMS="(no está en TMS)";
 const $=id=>document.getElementById(id);
@@ -195,22 +245,18 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"
 const norm=s=>String(s??"").normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/\s+/g," ").trim().toUpperCase();
 const blank=s=>{const t=String(s??"").trim();return t===""?"(vacío)":t};
 const cls=(m,v)=>{const k=norm(v);return k===""?"(vacío)":(m[k]||SC)};
-const mk=(f,e,p,v,n,c,x,h)=>{const s=cls(SM,e);return {f:blank(f),e:blank(e),p:blank(p),p0:blank(p),v:blank(v),n,c:c||"",x:x||{},s,s0:s,m:NOTMS,mf:"",t:cls(FM,f),h:h??null,u:""}};
+const mk=(f,e,p,v,n,c,x,h)=>{const s=cls(SM,e);return {f:blank(f),e:blank(e),p:blank(p),p0:blank(p),v:blank(v),n,c:c||"",x:x||{},s,s0:s,m:NOTMS,mf:"",t:cls(FM,f),h:h??null,u:"",i:"",iq:false}};
 
 let rows=[],hasCodes=false,sel=null,lastCodes=[],sugs=[],zeusName="",tms=new Map(),tmsFiles=[];
 
-// --- Turnos (minutos desde medianoche) ---
-const TDEF={M:"06:00",T:"14:00",N:"22:00"},TLS="status-despacho-turnos-v1";
-let tcfg={...TDEF};try{Object.assign(tcfg,JSON.parse(localStorage.getItem(TLS)||"{}"))}catch(e){}
-const mins=t=>{const m=/^(\d{1,2}):(\d{2})/.exec(t||"");return m?(+m[1])*60+(+m[2]):null};
-function turnoDe(h){
-  if(h==null)return "(sin hora)";
-  const T=[["Mañana",mins(tcfg.M)],["Tarde",mins(tcfg.T)],["Noche",mins(tcfg.N)]].filter(x=>x[1]!=null).sort((a,b)=>a[1]-b[1]);
-  if(!T.length)return "(sin hora)";
-  let r=T[T.length-1][0];for(const [n,st] of T)if(h>=st)r=n;return r}
-const applyTurnos=()=>{for(const r of rows)r.u=turnoDe(r.h)};
-function showTcfg(){$("tM").value=tcfg.M;$("tT").value=tcfg.T;$("tN").value=tcfg.N;
-  $("tsum").textContent=`Horario de turnos: mañana ${tcfg.M}, tarde ${tcfg.T}, noche ${tcfg.N} (según «Fecha Registro» de Zeus)`}
+// --- Turnos por flota ---
+const TF=Object.fromEntries(Object.entries(TURNO_FLOTA).map(([k,v])=>[norm(k),String(v||"").trim()]));
+const applyTurnos=()=>{for(const r of rows)r.u=TF[norm(r.f)]||NOTURNO};
+function turnoWarn(){
+  const c={};for(const r of rows)if(r.u===NOTURNO)c[r.f]=(c[r.f]||0)+r.n;
+  const ks=Object.keys(c).sort((a,b)=>c[b]-c[a]);
+  $("tWarn").hidden=!ks.length;
+  $("tWarn").innerHTML=ks.length?`<b>${ks.length} flota${ks.length>1?"s":""} sin turno asignado:</b> `+ks.map(k=>`${esc(k)} (${nf.format(c[k])})`).join(", ")+". Asígnales turno en <code>TURNO_FLOTA</code> dentro de index.html.":""}
 function minOfDay(v){
   if(v instanceof Date&&!isNaN(v))return v.getHours()*60+v.getMinutes();
   if(typeof v==="number"&&isFinite(v)){const f=v-Math.floor(v);return Math.round(f*1440)%1440}
@@ -220,7 +266,10 @@ function minOfDay(v){
 function applyTms(){
   for(const r of rows){const t=tms.get(r.c);
     if(!t){r.m=NOTMS;r.mf="";r.s=r.s0;continue}
-    r.m=t.e;r.mf=t.f;const rule=tmsRule(t.e);r.s=rule&&rule.to?rule.to:r.s0}}
+    r.m=t.e;r.mf=t.f;const rule=tmsRule(t.e);r.s=rule&&rule.to?rule.to:r.s0}
+  // Inventariado: gana sobre Zeus y TMS, salvo Cuarentena (Gestión post venta se mantiene)
+  for(const r of rows){const v=inv.get(r.c);r.i=v?v.mo:"(sin inventario)";r.iq=false;
+    if(!v)continue;if(r.s===PV){r.iq=true;continue}r.s=INV}}
 
 // --- Placas con posible error de tipeo: se sugieren, solo se agrupan si el usuario acepta ---
 const CONF={O:"0",Q:"0",D:"0",I:"1",L:"1",S:"5",B:"8",Z:"2",G:"6"};
@@ -266,14 +315,14 @@ function setSrc(){
   const z=zeusName?`Zeus: ${zeusName} · ${nf.format(rows.length)} filas`:"Falta el reporte Zeus";
   const t=tmsFiles.length?`TMS: ${tmsFiles.length} archivo${tmsFiles.length>1?"s":""} · ${nf.format(tms.size)} rastreos`:"Sin TMS (solo status Zeus)";
   $("src").textContent=z+" | "+t;$("clrTms").hidden=!tmsFiles.length}
-function refresh(){sel=null;$("det").hidden=true;applyAlias();applyTms();applyTurnos();setSrc();fillFilters();renderSug();render()}
+function refresh(){sel=null;$("det").hidden=true;applyAlias();applyTms();applyTurnos();turnoWarn();setSrc();fillFilters();renderSug();render();renderInv()}
 
 function fillFilters(){
   const opt=(id,k,sortNum)=>{const prev=$(id).value;const vals=[...new Set(rows.map(r=>r[k]))].sort((a,b)=>sortNum?(+a-+b)||String(a).localeCompare(b):String(a).localeCompare(b));
     $(id).innerHTML='<option value="">(Todas)</option>'+vals.map(v=>`<option value="${esc(v)}">${esc(v)}</option>`).join("");
     if(prev&&vals.includes(prev))$(id).value=prev};
   opt("fPlaca","p");opt("fVuelta","v",true);opt("fFlota","f");opt("fTms","m");
-  const prev=$("fTurno").value,us=["Mañana","Tarde","Noche","(sin hora)"].filter(u=>rows.some(r=>r.u===u));
+  const prev=$("fTurno").value,us=[...new Set(rows.map(r=>r.u))].sort((a,b)=>(a===NOTURNO)-(b===NOTURNO)||a.localeCompare(b));
   $("fTurno").innerHTML='<option value="">(Todos)</option>'+us.map(u=>`<option value="${u}">${u} · ${nf.format(rows.filter(r=>r.u===u).length)}</option>`).join("");
   if(us.includes(prev))$("fTurno").value=prev;
 }
@@ -283,7 +332,8 @@ function filtered(){const P=$("fPlaca").value,V=$("fVuelta").value,F=$("fFlota")
 
 function rowKeys(d,list){const ks=[...new Set(list.map(r=>r[d]))];
   if(d==="t"){const o=["T1","T3","S/T"];return ks.sort((a,b)=>(o.indexOf(a)+1||9)-(o.indexOf(b)+1||9)||a.localeCompare(b))}
-  if(d==="u"){const o=["Mañana","Tarde","Noche","(sin hora)"];return ks.sort((a,b)=>o.indexOf(a)-o.indexOf(b))}
+  if(d==="u")return ks.sort((a,b)=>(a===NOTURNO)-(b===NOTURNO)||a.localeCompare(b));
+  if(d==="i")return ks.sort((a,b)=>(a==="(sin inventario)")-(b==="(sin inventario)")||a.localeCompare(b));
   if(d==="v")return ks.sort((a,b)=>(+a-+b)||a.localeCompare(b));
   return ks.sort((a,b)=>a.localeCompare(b))}
 
@@ -294,25 +344,25 @@ function render(){
   const d=$("dim").value,list=filtered();
   const tot=list.reduce((a,r)=>a+r.n,0);
   const by={};for(const r of list)by[r.s]=(by[r.s]||0)+r.n;
-  const sts=ORDER.filter(s=>by[s]);
+  const sts=[...ORDER.filter(s=>by[s]),...Object.keys(by).filter(s=>!ORDER.includes(s))];
   const pct=n=>!tot?0:(n>0&&n/tot<.005?"<1":Math.round(n/tot*100));
   // headline
-  const dsp=by["Despachado"]||0,lis=by["Listo para despacho"]||0,pen=by["Pendiente"]||0,pro=by["En proceso"]||0;
-  $("ttl").innerHTML=tot?`${nf.format(dsp)} de ${nf.format(tot)} envíos despachados (${pct(dsp)} %); <em>${lis?`${nf.format(lis)} listos para salir`:`${nf.format(pen)} pendientes de despacho`}</em>`:"Sin envíos con estos filtros";
+  const dsp=by[S_DSP]||0,lis=by[S_LIS]||0,pen=by[S_PEN]||0,pro=by[S_PRO]||0,ni=by[INV]||0;
+  $("ttl").innerHTML=tot?`${nf.format(dsp)} de ${nf.format(tot)} envíos despachados (${pct(dsp)} %); <em>${lis?`${nf.format(lis)} ${esc(S_LIS.toLowerCase())}`:`${nf.format(pen)} en ${esc(S_PEN.toLowerCase())}`}</em>`:"Sin envíos con estos filtros";
   const pv=by[PV]||0,U=$("fTurno").value;
-  $("sub").textContent=tot?`${U?"Turno "+U.toLowerCase()+": ":""}${nf.format(pro)} siguen en proceso y ${nf.format(pen)} están asignados a flota pendientes de despacho${pv?`; ${nf.format(pv)} en gestión post venta (cuarentena TMS)`:""}.${tmsFiles.length?" Status cruzado con TMS.":" Solo status Zeus: carga el TMS para cruzarlo."}`:"Cambia los filtros o carga otro reporte.";
+  $("sub").textContent=tot?`${U?U+": ":""}${nf.format(pro)} en ${S_PRO.toLowerCase()} y ${nf.format(pen)} en ${S_PEN.toLowerCase()}${pv?`; ${nf.format(pv)} en gestión post venta (cuarentena TMS)`:""}${ni?`; ${nf.format(ni)} inventariados`:""}.${tmsFiles.length?" Status cruzado con TMS.":" Solo status Zeus: carga el TMS para cruzarlo."}`:"Cambia los filtros o carga otro reporte.";
   renderCruce(list);
   // kpis
   $("kpis").innerHTML=`<div class="k"><b>${nf.format(tot)}</b><span>Total envíos</span><small>100 %</small></div>`+
-    sts.map(s=>`<div class="k"><b>${nf.format(by[s])}</b><span><i class="sw" style="background:var(${COL[s]})"></i>${esc(s)}</span><small>${pct(by[s])} %</small></div>`).join("");
+    sts.map(s=>`<div class="k"><b>${nf.format(by[s])}</b><span><i class="sw" style="background:var(${colOf(s)})"></i>${esc(s)}</span><small>${pct(by[s])} %</small></div>`).join("");
   // pivot data
   const keys=rowKeys(d,list),M={};
   for(const r of list){const k=r[d];(M[k]??={})[r.s]=(M[k][r.s]||0)+r.n}
   const rt=k=>sts.reduce((a,s)=>a+(M[k][s]||0),0);
   // bars
   $("h2bars").textContent="Avance por "+DIMN[d];
-  $("bars").innerHTML=keys.map(k=>{const t=rt(k);return `<div class="br"><span class="nm" title="${esc(k)}">${esc(k)}</span><div class="st" role="img" aria-label="${esc(k)}: ${sts.map(s=>`${s} ${M[k][s]||0}`).join(", ")}">${sts.map(s=>M[k][s]?`<i style="width:${M[k][s]/t*100}%;background:var(${COL[s]})" title="${esc(s)}: ${nf.format(M[k][s])} (${Math.round(M[k][s]/t*100)} %)"></i>`:"").join("")}</div><span class="tt">${nf.format(t)}</span></div>`}).join("");
-  $("lg").innerHTML=sts.map(s=>`<span><i class="sw" style="background:var(${COL[s]})"></i>${esc(s)}</span>`).join("");
+  $("bars").innerHTML=keys.map(k=>{const t=rt(k);return `<div class="br"><span class="nm" title="${esc(k)}">${esc(k)}</span><div class="st" role="img" aria-label="${esc(k)}: ${sts.map(s=>`${s} ${M[k][s]||0}`).join(", ")}">${sts.map(s=>M[k][s]?`<i style="width:${M[k][s]/t*100}%;background:var(${colOf(s)})" title="${esc(s)}: ${nf.format(M[k][s])} (${Math.round(M[k][s]/t*100)} %)"></i>`:"").join("")}</div><span class="tt">${nf.format(t)}</span></div>`}).join("");
+  $("lg").innerHTML=sts.map(s=>`<span><i class="sw" style="background:var(${colOf(s)})"></i>${esc(s)}</span>`).join("");
   // table
   const cell=(k,s,n)=>n?`<td class="${hasCodes?"cell":""}${sel&&sel.k===k&&sel.s===s?" on":""}" ${hasCodes?`tabindex="0" data-k="${esc(k)}" data-s="${esc(s)}"`:""}>${nf.format(n)}</td>`:`<td class="zero">·</td>`;
   $("pv").innerHTML=`<thead><tr><th>${esc(DIMN[d][0].toUpperCase()+DIMN[d].slice(1))}</th>${sts.map(s=>`<th>${esc(s)}</th>`).join("")}<th>Total general</th></tr></thead><tbody>`+
@@ -340,13 +390,59 @@ function showDet(){
   lastCodes=list.map(r=>r.c);
   $("dt").textContent=`${sel.s} · ${sel.k} — ${nf.format(list.length)} envíos`;
   const extra=["Nombre de Tienda","Fecha Registro"];
-  $("dtab").innerHTML=`<thead><tr><th>Código Seguimiento</th><th>Estado Zeus</th><th>Estado TMS</th><th>Fecha estado TMS</th><th>Turno</th><th>Flota</th><th>Placa</th><th>Vuelta</th>${extra.map(e=>`<th>${e}</th>`).join("")}</tr></thead><tbody>`+
-    list.slice(0,1000).map(r=>`<tr><td>${esc(r.c)}</td><td>${esc(r.e)}</td><td>${esc(r.m)}</td><td>${esc(r.mf)}</td><td>${esc(r.u)}</td><td>${esc(r.f)}</td><td>${esc(r.p)}${r.p0!==r.p?` <small>(orig. ${esc(r.p0)})</small>`:""}</td><td>${esc(r.v)}</td>${extra.map(e=>`<td>${esc(r.x[e]??"")}</td>`).join("")}</tr>`).join("")+
-    (list.length>1000?`<tr><td colspan="10">Se muestran 1.000 de ${nf.format(list.length)}; «Copiar códigos» copia todos.</td></tr>`:"")+"</tbody>";
+  $("dtab").innerHTML=`<thead><tr><th>Código Seguimiento</th><th>Estado Zeus</th><th>Estado TMS</th><th>Fecha estado TMS</th><th>Turno</th><th>Motivo inventario</th><th>Flota</th><th>Placa</th><th>Vuelta</th>${extra.map(e=>`<th>${e}</th>`).join("")}</tr></thead><tbody>`+
+    list.slice(0,1000).map(r=>`<tr><td>${esc(r.c)}</td><td>${esc(r.e)}</td><td>${esc(r.m)}</td><td>${esc(r.mf)}</td><td>${esc(r.u)}</td><td>${r.i==="(sin inventario)"?"":esc(r.i)}${r.iq?' <span class="chip">en cuarentena</span>':""}</td><td>${esc(r.f)}</td><td>${esc(r.p)}${r.p0!==r.p?` <small>(orig. ${esc(r.p0)})</small>`:""}</td><td>${esc(r.v)}</td>${extra.map(e=>`<td>${esc(r.x[e]??"")}</td>`).join("")}</tr>`).join("")+
+    (list.length>1000?`<tr><td colspan="11">Se muestran 1.000 de ${nf.format(list.length)}; «Copiar códigos» copia todos.</td></tr>`:"")+"</tbody>";
   $("det").hidden=false;
 }
 
 function fmtDate(v){if(v instanceof Date&&!isNaN(v)){const p=n=>String(n).padStart(2,"0");return `${p(v.getDate())}/${p(v.getMonth()+1)}/${v.getFullYear()} ${p(v.getHours())}:${p(v.getMinutes())}`}return v}
+
+// --- Inventariado: códigos + motivo, guardado en este navegador ---
+const ILS="status-despacho-inventario-v1";
+let inv=new Map();
+try{for(const x of JSON.parse(localStorage.getItem(ILS)||"[]"))if(x&&x.c)inv.set(String(x.c),{mo:String(x.mo||""),f:String(x.f||"")})}catch(e){}
+const saveInv=()=>{try{localStorage.setItem(ILS,JSON.stringify([...inv].map(([c,v])=>({c,...v}))))}catch(e){}};
+const parseCodes=t=>[...new Set(String(t||"").split(/[\s,;]+/).map(x=>x.trim().replace(/^"|"$/g,"")).filter(x=>/^[A-Za-z0-9-]{4,}$/.test(x)))];
+const nowTxt=()=>{const d=new Date(),p=n=>String(n).padStart(2,"0");return `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`};
+const invMsg=h=>{$("invRes").hidden=false;$("invRes").innerHTML=h};
+function renderInv(){
+  const by={},zc=new Set(rows.map(r=>r.c));
+  for(const [c,v] of inv){const g=(by[v.mo]??={n:0,f:"",inZ:0});g.n++;if(v.f>g.f)g.f=v.f;if(zc.has(c))g.inZ++}
+  const ks=Object.keys(by).sort((a,b)=>by[b].n-by[a].n);
+  $("invMots").innerHTML=ks.map(k=>`<option value="${esc(k)}"></option>`).join("");
+  $("invTab").innerHTML=ks.length?`<thead><tr><th>Motivo</th><th>Registros</th><th>En el Zeus cargado</th><th>Último registro</th><th></th></tr></thead><tbody>`+
+    ks.map(k=>`<tr><td>${esc(k)}</td><td>${nf.format(by[k].n)}</td><td>${rows.length?nf.format(by[k].inZ):"—"}</td><td>${esc(by[k].f)}</td><td><button class="btn ghost" type="button" data-rm="${esc(k)}" style="min-height:36px;padding:0 10px;font-size:14px">Quitar</button></td></tr>`).join("")+
+    `</tbody><tfoot><tr><td>Total</td><td>${nf.format(inv.size)}</td><td>${rows.length?nf.format(ks.reduce((a,k)=>a+by[k].inZ,0)):"—"}</td><td></td><td></td></tr></tfoot>`
+    :`<tbody><tr><td style="white-space:normal;color:var(--mut);text-align:left">Aún no hay registros inventariados.</td></tr></tbody>`;
+  const q=rows.filter(r=>r.iq).length;
+  $("invNote").textContent=(q?`${nf.format(q)} inventariados están en Cuarentena en TMS y se mantienen como «${PV}». `:"")+"La lista se guarda en este navegador. Usa «Descargar CSV» e «Importar CSV» para pasarla a otro equipo.";
+  $("invExp").disabled=$("invCopy").disabled=!inv.size;
+}
+const invCsv=()=>"codigo_seguimiento,motivo,fecha_registro\n"+[...inv].map(([c,v])=>[c,v.mo,v.f].map(x=>`"${String(x).replace(/"/g,'""')}"`).join(",")).join("\n");
+$("invCodes").addEventListener("input",()=>{const n=parseCodes($("invCodes").value).length;$("invCnt").textContent=`${nf.format(n)} código${n===1?"":"s"}`});
+$("invForm").addEventListener("submit",e=>{e.preventDefault();
+  const cs=parseCodes($("invCodes").value),mo=$("invMot").value.trim();
+  if(!cs.length){invMsg('<span class="err">Pega al menos un código de seguimiento.</span>');$("invCodes").focus();return}
+  if(!mo){invMsg('<span class="err">Escribe el motivo.</span>');$("invMot").focus();return}
+  const zc=new Set(rows.map(r=>r.c)),f=nowTxt();let nu=0,up=0;const miss=[];
+  for(const c of cs){if(inv.has(c))up++;else nu++;inv.set(c,{mo,f});if(rows.length&&!zc.has(c))miss.push(c)}
+  saveInv();$("invCodes").value="";$("invCnt").textContent="0 códigos";refresh();
+  invMsg(`<b>${nf.format(cs.length)}</b> registros marcados como inventariados con motivo «${esc(mo)}»: ${nf.format(nu)} nuevos${up?`, ${nf.format(up)} ya estaban inventariados (se actualizó el motivo)`:""}.`+
+    (miss.length?`<br>${nf.format(miss.length)} no están en el Zeus cargado (se guardan igual): ${miss.slice(0,8).map(esc).join(", ")}${miss.length>8?"…":""}`:"")+
+    (!rows.length?"<br>Carga el reporte Zeus para ver el efecto en el tablero.":""));
+});
+$("invTab").addEventListener("click",e=>{const b=e.target.closest("button[data-rm]");if(!b)return;
+  const mo=b.dataset.rm;if(b.dataset.sure!=="1"){b.dataset.sure="1";b.textContent="¿Quitar todo?";return}
+  let n=0;for(const [c,v] of [...inv])if(v.mo===mo){inv.delete(c);n++}
+  saveInv();refresh();invMsg(`Se quitaron ${nf.format(n)} registros del motivo «${esc(mo)}».`)});
+$("invExp").addEventListener("click",()=>{const a=document.createElement("a");a.href=URL.createObjectURL(new Blob(["﻿"+invCsv()],{type:"text/csv;charset=utf-8"}));a.download="inventariado.csv";document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500)});
+$("invCopy").addEventListener("click",async()=>{try{await navigator.clipboard.writeText([...inv].map(([c,v])=>[c,v.mo,v.f].join("\t")).join("\n"));invMsg("Lista copiada: pégala en Excel.")}catch(e){invMsg("Tu navegador no permitió copiar.")}});
+$("invImp").addEventListener("click",()=>$("invFile").click());
+$("invFile").addEventListener("change",async e=>{const f=e.target.files[0];e.target.value="";if(!f)return;
+  const lines=(await f.text()).replace(/^﻿/,"").split(/\r?\n/).filter(x=>x.trim());let n=0;
+  for(const ln of lines.slice(/codigo/i.test(lines[0]||"")?1:0)){const p=ln.split(/[,;\t]/).map(x=>x.trim().replace(/^"|"$/g,""));if(p[0]&&p[1]){inv.set(p[0],{mo:p[1],f:p[2]||nowTxt()});n++}}
+  saveInv();refresh();invMsg(`Importados ${nf.format(n)} registros de ${esc(f.name)}.`)});
 
 const readBuf=f=>new Promise((ok,ko)=>{const rd=new FileReader();rd.onload=()=>ok(rd.result);rd.onerror=()=>ko(new Error("No se pudo leer "+f.name));rd.readAsArrayBuffer(f)});
 
@@ -383,8 +479,6 @@ $("pick").addEventListener("click",()=>$("file").click());
 $("pick2").addEventListener("click",()=>$("file").click());
 $("file").addEventListener("change",e=>{parseFiles(e.target.files);e.target.value=""});
 $("clrTms").addEventListener("click",()=>{tms=new Map();tmsFiles=[];$("fTms").value="";refresh()});
-for(const k of ["M","T","N"])$("t"+k).addEventListener("change",e=>{if(!e.target.value)return;tcfg[k]=e.target.value;try{localStorage.setItem(TLS,JSON.stringify(tcfg))}catch(x){}showTcfg();applyTurnos();fillFilters();render()});
-$("tReset").addEventListener("click",()=>{tcfg={...TDEF};try{localStorage.removeItem(TLS)}catch(x){}showTcfg();applyTurnos();fillFilters();render()});
 const dz=document.body;
 dz.addEventListener("dragover",e=>{e.preventDefault();$("drop").classList.add("drop")});
 dz.addEventListener("dragleave",e=>{if(!e.relatedTarget)$("drop").classList.remove("drop")});
@@ -399,7 +493,7 @@ const copy=async(txt,btn,ok)=>{try{await navigator.clipboard.writeText(txt);$("m
 $("copy").addEventListener("click",()=>copy($("pv").dataset.tsv,null,"Tabla copiada: pégala en Excel."));
 $("dcopy").addEventListener("click",()=>copy(lastCodes.join("\n"),null,`${nf.format(lastCodes.length)} códigos copiados.`));
 
-showTcfg();refresh();
+refresh();
 }
 </script>
 </body>
