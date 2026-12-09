@@ -222,13 +222,13 @@ if(SM["ANCLADO"]&&!COL[SM["ANCLADO"]])COL[SM["ANCLADO"]]="--c8";
 const colOf=s=>COL[s]||"--c3";
 // Turno de cada flota (edítalo aquí). Las flotas sin turno aparecen como «Sin turno asignado».
 const TURNO_FLOTA={
-  "OF MOTORIZADOS":"",
-  "VANS RUTEO DINAMICO":"",
-  "VANS RUTEO ESTATICO":"",
-  "OLVA":"",
-  "ANDES":"",
-  "CTT NORTE CHICO":"",
-  "SIN FLOTA":""};
+  "OF MOTORIZADOS":"T1",
+  "VANS RUTEO DINAMICO":"T1",
+  "VANS RUTEO ESTATICO":"T1",
+  "OLVA":"T3",
+  "ANDES":"T3",
+  "CTT NORTE CHICO":"T3",
+  "SIN FLOTA":"S/T"};
 const NOTURNO="Sin turno asignado";
 const DIMN={t:"tipo de flota",f:"flota",p:"placa",v:"vuelta",u:"turno",m:"estado TMS",i:"motivo inventario"};
 // Reglas del cruce con TMS: devuelve el status final o null para respetar el status de Zeus
@@ -322,7 +322,7 @@ function fillFilters(){
     $(id).innerHTML='<option value="">(Todas)</option>'+vals.map(v=>`<option value="${esc(v)}">${esc(v)}</option>`).join("");
     if(prev&&vals.includes(prev))$(id).value=prev};
   opt("fPlaca","p");opt("fVuelta","v",true);opt("fFlota","f");opt("fTms","m");
-  const prev=$("fTurno").value,us=[...new Set(rows.map(r=>r.u))].sort((a,b)=>(a===NOTURNO)-(b===NOTURNO)||a.localeCompare(b));
+  const prev=$("fTurno").value,us=[...new Set(rows.map(r=>r.u))].sort((a,b)=>(a===NOTURNO)-(b===NOTURNO)||(a==="S/T")-(b==="S/T")||a.localeCompare(b));
   $("fTurno").innerHTML='<option value="">(Todos)</option>'+us.map(u=>`<option value="${u}">${u} · ${nf.format(rows.filter(r=>r.u===u).length)}</option>`).join("");
   if(us.includes(prev))$("fTurno").value=prev;
 }
@@ -332,7 +332,7 @@ function filtered(){const P=$("fPlaca").value,V=$("fVuelta").value,F=$("fFlota")
 
 function rowKeys(d,list){const ks=[...new Set(list.map(r=>r[d]))];
   if(d==="t"){const o=["T1","T3","S/T"];return ks.sort((a,b)=>(o.indexOf(a)+1||9)-(o.indexOf(b)+1||9)||a.localeCompare(b))}
-  if(d==="u")return ks.sort((a,b)=>(a===NOTURNO)-(b===NOTURNO)||a.localeCompare(b));
+  if(d==="u")return ks.sort((a,b)=>(a===NOTURNO)-(b===NOTURNO)||(a==="S/T")-(b==="S/T")||a.localeCompare(b));
   if(d==="i")return ks.sort((a,b)=>(a==="(sin inventario)")-(b==="(sin inventario)")||a.localeCompare(b));
   if(d==="v")return ks.sort((a,b)=>(+a-+b)||a.localeCompare(b));
   return ks.sort((a,b)=>a.localeCompare(b))}
