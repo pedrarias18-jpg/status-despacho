@@ -4,16 +4,17 @@ Herramientas para clasificar el reporte Zeus por **STATUS_DESPACHO** (desde `Est
 
 ## `index.html` — dashboard web
 Publicado en https://status-despacho.vercel.app. También se puede abrir el archivo directamente en el navegador. La página no trae datos incorporados: abre vacía hasta que se carga un archivo.
-- Tabla dinámica y barras de avance por **placa y vuelta** (por defecto), tipo de flota, flota, placa, vuelta, turno, estado TMS o motivo de inventario.
-- Filtros por Turno, Placa, Vuelta, Flota y Estado TMS.
+- Tabla dinámica y barras de avance por **placa y vuelta** (por defecto), negocio, tipo de flota, flota, placa, vuelta, turno, estado TMS o motivo de inventario.
+- Filtros por Turno, Placa, Vuelta, Flota, Negocio y Estado TMS.
 - **Cruce con TMS**: carga junto al Zeus uno o varios reportes TMS (`reportebyTMS…xlsx`), en cualquier orden; la página reconoce cada archivo. Se cruza `Codigo Seguimiento` (Zeus) = `RASTREO` (TMS). Si un rastreo aparece en varios archivos se usa el de `FECHA_ESTADO` más reciente.
 - **Turno por flota**: cada flota tiene un turno fijo (ver tabla de reglas). Las flotas sin turno aparecen como «Sin turno asignado» y la página avisa cuáles son.
+- **Negocio de origen por placa**: el botón «Asignar negocio» abre la lista de placas del reporte para asignar a cada una FALABELLA-VES, BTL LURIN o TOTTUS HUACHIPA (una por una o varias marcadas a la vez). La asignación se guarda en el navegador y se reutiliza en los siguientes reportes. «Negocio» aparece como filtro y en «Filas de la tabla». La lista de negocios se edita en `NEGOCIOS` dentro de `index.html`.
 - **Inventariado**: pega códigos de seguimiento y un motivo para marcarlos como inventariados. La lista se guarda en el navegador; se puede exportar e importar como CSV para pasarla a otro equipo.
 - Clic en una celda para ver sus códigos de seguimiento; botones para copiar la tabla o los códigos a Excel.
 - Sugiere agrupar placas con posibles errores de tipeo (O/0, I/1, S/5…); solo agrupa si el usuario acepta.
 - El archivo se procesa en el navegador; no se sube a ningún servidor.
 
-Las reglas se editan al inicio del `<script>` de `index.html`: `SM` (status), `FM` (tipo de flota), `TURNO_FLOTA` (turno) y `TMS_RULES` (cruce con TMS).
+Las reglas se editan al inicio del `<script>` de `index.html`: `SM` (status), `FM` (tipo de flota), `TURNO_FLOTA` (turno), `NEGOCIOS` (negocios de origen) y `TMS_RULES` (cruce con TMS).
 
 ## `agregar_status_despacho.py` — Google Colab
 Pega el script en una celda de Colab y ejecútalo: pide subir el reporte y descarga `<nombre>_STATUS.xlsx` con las columnas STATUS_DESPACHO y TIPO_FLOTA. Usa las mismas reglas de Zeus que el dashboard, pero no hace el cruce con TMS ni el inventariado.

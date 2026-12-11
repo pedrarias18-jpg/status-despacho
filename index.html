@@ -44,7 +44,7 @@ h1 em{font-style:normal;color:var(--red)}
 .ctrl{display:flex;flex-wrap:wrap;gap:14px 20px;align-items:end;padding-block:16px;border-top:1px solid var(--rule);border-bottom:1px solid var(--rule)}
 .ctrl label{display:grid;gap:4px;font-size:13px;color:var(--mut)}
 select{font:16px Archivo,sans-serif;min-height:44px;padding:0 10px;border:1.5px solid var(--ink);background:var(--bg);color:var(--ink);border-radius:0;min-width:10em}
-.ctrl .btn{margin-left:auto}
+.ctrl .acts{margin-left:auto;display:flex;flex-wrap:wrap;gap:8px}
 h2{font-stretch:112%;font-weight:800;font-size:22px;letter-spacing:-.01em;margin:28px 0 12px}
 .bars{display:grid;gap:10px}
 .br{display:grid;grid-template-columns:9em minmax(0,1fr) 5.5em;gap:12px;align-items:center}
@@ -116,8 +116,17 @@ textarea:focus-visible,input[type=text]:focus-visible{outline:3px solid var(--re
 .btn:disabled{opacity:.4;cursor:default}
 .warn{border:2px solid var(--c6);padding:10px 14px;margin-top:12px;font-size:14px}
 .warn[hidden]{display:none}
+.neg{border:2px solid var(--ink);padding:16px;margin-top:16px}
+.neg[hidden]{display:none}
+.neg h3{margin:0 0 4px;font-size:18px}
+.neg p{margin:0 0 12px;color:var(--mut);font-size:14px;max-width:80ch}
+.neg .scroll{max-height:420px;overflow:auto}
+.neg td,.neg th{text-align:left}
+.neg td select{min-height:36px;min-width:12em}
+.neg input[type=checkbox]{width:20px;height:20px}
+.neg th:first-child,.neg td:first-child{min-width:0;width:2.5em}
 .chip{display:inline-block;font-size:13px;padding:1px 8px;border:1px solid var(--rule);margin-left:6px}
-@media(max-width:700px){.invg{grid-template-columns:minmax(0,1fr)}.cruce{grid-template-columns:minmax(0,1fr)}.top{grid-template-columns:minmax(0,1fr)}.load{align-items:stretch}.src{text-align:left}.ctrl .btn{margin-left:0}.br{grid-template-columns:6.5em minmax(0,1fr) 4.2em;gap:8px}}
+@media(max-width:700px){.invg{grid-template-columns:minmax(0,1fr)}.cruce{grid-template-columns:minmax(0,1fr)}.top{grid-template-columns:minmax(0,1fr)}.load{align-items:stretch}.src{text-align:left}.ctrl .acts{margin-left:0}.br{grid-template-columns:6.5em minmax(0,1fr) 4.2em;gap:8px}}
 @media(max-width:600px){table{font-size:13px}th,td{padding:6px 4px}th{min-width:4.6em}select{min-width:8em}}
 @media(prefers-reduced-motion:reduce){.st i{transition:none}}
 </style>
@@ -155,12 +164,23 @@ textarea:focus-visible,input[type=text]:focus-visible{outline:3px solid var(--re
     <label for="fPlaca">Placa<select id="fPlaca"></select></label>
     <label for="fVuelta">Vuelta<select id="fVuelta"></select></label>
     <label for="fFlota">Flota<select id="fFlota"></select></label>
+    <label for="fNeg">Negocio<select id="fNeg"></select></label>
     <label for="fTms">Estado TMS<select id="fTms"></select></label>
     <label for="dim">Filas de la tabla<select id="dim">
-      <option value="pv" selected>Placa y vuelta</option><option value="t">Tipo flota</option><option value="f">Flota</option><option value="p">Placa</option><option value="v">Vuelta</option><option value="u">Turno</option><option value="m">Estado TMS</option><option value="i">Motivo inventario</option>
+      <option value="pv" selected>Placa y vuelta</option><option value="g">Negocio</option><option value="t">Tipo flota</option><option value="f">Flota</option><option value="p">Placa</option><option value="v">Vuelta</option><option value="u">Turno</option><option value="m">Estado TMS</option><option value="i">Motivo inventario</option>
     </select></label>
-    <button class="btn ghost" id="reset" type="button">Quitar filtros</button>
+    <div class="acts"><button class="btn" id="negBtn" type="button" aria-expanded="false" aria-controls="negSec">Asignar negocio</button><button class="btn ghost" id="reset" type="button">Quitar filtros</button></div>
   </div>
+  <section class="neg" id="negSec" hidden>
+    <div class="dh"><h3>Negocio de origen por placa</h3><button class="btn ghost" id="negClose" type="button">Cerrar</button></div>
+    <p>Elige el negocio de cada placa. La asignación se guarda en este navegador y se aplica a los próximos reportes con la misma placa. Para asignar varias a la vez, márcalas y usa «Aplicar a marcadas».</p>
+    <div class="row" style="margin-bottom:12px">
+      <label for="negBulk" style="display:flex;gap:8px;align-items:center;font-size:14px">Negocio<select id="negBulk"></select></label>
+      <button class="btn" id="negApply" type="button" disabled>Aplicar a marcadas</button>
+      <span class="cnt" id="negCnt"></span>
+    </div>
+    <div class="scroll"><table id="negTab"></table></div>
+  </section>
   <div class="warn" id="tWarn" hidden></div>
 
   <h2 id="h2bars">Avance por tipo de flota</h2>
@@ -235,7 +255,10 @@ const TURNO_FLOTA={
   "MBOX SODIMAC":"T1",
   "MBOX SENDER":"T1"};
 const NOTURNO="Sin turno asignado";
-const DIMN={pv:"placa y vuelta",t:"tipo de flota",f:"flota",p:"placa",v:"vuelta",u:"turno",m:"estado TMS",i:"motivo inventario"};
+// Negocios de origen que se pueden asignar a cada placa (edítalos aquí)
+const NEGOCIOS=["FALABELLA-VES","BTL LURIN","TOTTUS HUACHIPA"];
+const NONEG="Sin negocio asignado";
+const DIMN={pv:"placa y vuelta",g:"negocio",t:"tipo de flota",f:"flota",p:"placa",v:"vuelta",u:"turno",m:"estado TMS",i:"motivo inventario"};
 // Reglas del cruce con TMS: devuelve el status final o null para respetar el status de Zeus
 const TMS_RULES=[
   {k:["CUARENTENA"],to:PV,txt:"Gestión post venta"},
@@ -250,7 +273,7 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"
 const norm=s=>String(s??"").normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/\s+/g," ").trim().toUpperCase();
 const blank=s=>{const t=String(s??"").trim();return t===""?"(vacío)":t};
 const cls=(m,v)=>{const k=norm(v);return k===""?"(vacío)":(m[k]||SC)};
-const mk=(f,e,p,v,n,c,x,h)=>{const s=cls(SM,e);return {f:blank(f),e:blank(e),p:blank(p),p0:blank(p),v:blank(v),n,c:c||"",x:x||{},s,s0:s,m:NOTMS,mf:"",t:cls(FM,f),h:h??null,u:"",i:"",iq:false}};
+const mk=(f,e,p,v,n,c,x,h)=>{const s=cls(SM,e);return {f:blank(f),e:blank(e),p:blank(p),p0:blank(p),v:blank(v),n,c:c||"",x:x||{},s,s0:s,m:NOTMS,mf:"",t:cls(FM,f),h:h??null,u:"",g:"",i:"",iq:false}};
 
 let rows=[],hasCodes=false,sel=null,lastCodes=[],sugs=[],zeusName="",tms=new Map(),tmsFiles=[];
 
@@ -285,6 +308,37 @@ try{const o=JSON.parse(localStorage.getItem(LS)||"{}");alias=o.alias||{};dismiss
 const saveAlias=()=>{try{localStorage.setItem(LS,JSON.stringify({alias,dis:[...dismissed]}))}catch(e){}};
 const applyAlias=()=>{for(const r of rows)r.p=alias[r.p0]||r.p0};
 
+// --- Negocio de origen por placa: asignación manual, guardada en este navegador ---
+const NLS="status-despacho-negocio-v1";
+let neg={};
+try{neg=JSON.parse(localStorage.getItem(NLS)||"{}")||{}}catch(e){}
+const saveNeg=()=>{try{localStorage.setItem(NLS,JSON.stringify(neg))}catch(e){}};
+const applyNeg=()=>{for(const r of rows)r.g=neg[r.p]||NONEG};
+const negOpts=v=>`<option value="">${NONEG}</option>`+NEGOCIOS.map(n=>`<option value="${esc(n)}"${n===v?" selected":""}>${esc(n)}</option>`).join("");
+function renderNeg(){
+  if($("negSec").hidden)return;
+  const cnt={};for(const r of rows)if(r.p!=="(vacío)")cnt[r.p]=(cnt[r.p]||0)+r.n;
+  const ps=Object.keys(cnt).sort((a,b)=>(!!neg[a])-(!!neg[b])||a.localeCompare(b));
+  const sin=ps.filter(p=>!neg[p]).length;
+  $("negTab").innerHTML=ps.length?`<thead><tr><th><input type="checkbox" id="negAll" aria-label="Marcar todas"></th><th>Placa</th><th>Envíos</th><th>Negocio</th></tr></thead><tbody>`+
+    ps.map(p=>`<tr><td><input type="checkbox" data-p="${esc(p)}" aria-label="Marcar ${esc(p)}"></td><td>${esc(p)}</td><td>${nf.format(cnt[p])}</td><td><select data-p="${esc(p)}" aria-label="Negocio de ${esc(p)}">${negOpts(neg[p]||"")}</select></td></tr>`).join("")+"</tbody>"
+    :`<tbody><tr><td style="color:var(--mut)">Carga el reporte Zeus para ver sus placas.</td></tr></tbody>`;
+  $("negCnt").textContent=ps.length?`${nf.format(ps.length)} placas · ${nf.format(sin)} sin negocio`:"";
+  negMarked();
+}
+const negMarked=()=>{const n=$("negTab").querySelectorAll("tbody input:checked").length;$("negApply").disabled=!n;$("negApply").textContent=n?`Aplicar a ${n} marcada${n>1?"s":""}`:"Aplicar a marcadas"};
+function negChanged(){saveNeg();applyNeg();fillFilters();render();renderNeg()}
+$("negBulk").innerHTML=negOpts(NEGOCIOS[0]);
+$("negBtn").addEventListener("click",()=>{const h=!$("negSec").hidden;$("negSec").hidden=h;$("negBtn").setAttribute("aria-expanded",String(!h));if(!h){renderNeg();$("negSec").scrollIntoView({behavior:"smooth",block:"nearest"})}});
+$("negClose").addEventListener("click",()=>{$("negSec").hidden=true;$("negBtn").setAttribute("aria-expanded","false");$("negBtn").focus()});
+$("negTab").addEventListener("change",e=>{const t=e.target;
+  if(t.id==="negAll"){for(const c of $("negTab").querySelectorAll("tbody input[type=checkbox]"))c.checked=t.checked;negMarked();return}
+  if(t.type==="checkbox"){negMarked();return}
+  if(t.tagName==="SELECT"){const p=t.dataset.p;if(t.value)neg[p]=t.value;else delete neg[p];negChanged()}});
+$("negApply").addEventListener("click",()=>{const v=$("negBulk").value;
+  for(const c of $("negTab").querySelectorAll("tbody input:checked")){if(v)neg[c.dataset.p]=v;else delete neg[c.dataset.p]}
+  negChanged()});
+
 function renderSug(){
   const cnt={};for(const r of rows)if(r.p0!=="(vacío)")cnt[r.p0]=(cnt[r.p0]||0)+r.n;
   const g={};for(const p in cnt)(g[pkey(p)]??=[]).push(p);
@@ -305,7 +359,7 @@ function renderSug(){
       <button class="btn ghost" type="button" data-act="undo" data-g="${esc(a.join("|"))}">Deshacer</button></div>`}).join("");
 }
 
-function placasChanged(){applyAlias();saveAlias();sel=null;$("det").hidden=true;fillFilters();renderSug();render()}
+function placasChanged(){applyAlias();applyNeg();renderNeg();saveAlias();sel=null;$("det").hidden=true;fillFilters();renderSug();render()}
 
 $("sug").addEventListener("click",e=>{
   const b=e.target.closest("button[data-act]");if(!b)return;
@@ -320,26 +374,27 @@ function setSrc(){
   const z=zeusName?`Zeus: ${zeusName} · ${nf.format(rows.length)} filas`:"Falta el reporte Zeus";
   const t=tmsFiles.length?`TMS: ${tmsFiles.length} archivo${tmsFiles.length>1?"s":""} · ${nf.format(tms.size)} rastreos`:"Sin TMS (solo status Zeus)";
   $("src").textContent=z+" | "+t;$("clrTms").hidden=!tmsFiles.length}
-function refresh(){sel=null;$("det").hidden=true;applyAlias();applyTms();applyTurnos();turnoWarn();setSrc();fillFilters();renderSug();render();renderInv()}
+function refresh(){sel=null;$("det").hidden=true;applyAlias();applyNeg();renderNeg();applyTms();applyTurnos();turnoWarn();setSrc();fillFilters();renderSug();render();renderInv()}
 
 function fillFilters(){
   const opt=(id,k,sortNum)=>{const prev=$(id).value;const vals=[...new Set(rows.map(r=>r[k]))].sort((a,b)=>sortNum?(+a-+b)||String(a).localeCompare(b):String(a).localeCompare(b));
     $(id).innerHTML='<option value="">(Todas)</option>'+vals.map(v=>`<option value="${esc(v)}">${esc(v)}</option>`).join("");
     if(prev&&vals.includes(prev))$(id).value=prev};
-  opt("fPlaca","p");opt("fVuelta","v",true);opt("fFlota","f");opt("fTms","m");
+  opt("fPlaca","p");opt("fNeg","g");opt("fVuelta","v",true);opt("fFlota","f");opt("fTms","m");
   const prev=$("fTurno").value,us=[...new Set(rows.map(r=>r.u))].sort((a,b)=>(a===NOTURNO)-(b===NOTURNO)||(a==="S/T")-(b==="S/T")||a.localeCompare(b));
   $("fTurno").innerHTML='<option value="">(Todos)</option>'+us.map(u=>`<option value="${u}">${u} · ${nf.format(rows.filter(r=>r.u===u).length)}</option>`).join("");
   if(us.includes(prev))$("fTurno").value=prev;
 }
 
-function filtered(){const P=$("fPlaca").value,V=$("fVuelta").value,F=$("fFlota").value,U=$("fTurno").value,M=$("fTms").value;
-  return rows.filter(r=>(!P||r.p===P)&&(!V||r.v===V)&&(!F||r.f===F)&&(!U||r.u===U)&&(!M||r.m===M))}
+function filtered(){const G=$("fNeg").value,P=$("fPlaca").value,V=$("fVuelta").value,F=$("fFlota").value,U=$("fTurno").value,M=$("fTms").value;
+  return rows.filter(r=>(!G||r.g===G)&&(!P||r.p===P)&&(!V||r.v===V)&&(!F||r.f===F)&&(!U||r.u===U)&&(!M||r.m===M))}
 
 const SEP="\u0001";
 const keyOf=(r,d)=>d==="pv"?r.p+SEP+r.v:r[d];
 function rowKeys(d,list){const ks=[...new Set(list.map(r=>r[d]))];
   if(d==="t"){const o=["T1","T3","S/T"];return ks.sort((a,b)=>(o.indexOf(a)+1||9)-(o.indexOf(b)+1||9)||a.localeCompare(b))}
   if(d==="u")return ks.sort((a,b)=>(a===NOTURNO)-(b===NOTURNO)||(a==="S/T")-(b==="S/T")||a.localeCompare(b));
+  if(d==="g")return ks.sort((a,b)=>(a===NONEG)-(b===NONEG)||a.localeCompare(b));
   if(d==="i")return ks.sort((a,b)=>(a==="(sin inventario)")-(b==="(sin inventario)")||a.localeCompare(b));
   if(d==="v")return ks.sort((a,b)=>(+a-+b)||a.localeCompare(b));
   return ks.sort((a,b)=>a.localeCompare(b))}
@@ -402,9 +457,9 @@ function showDet(){
   lastCodes=list.map(r=>r.c);
   $("dt").textContent=`${sel.s} · ${sel.k.split(SEP).join(" · vuelta ")} — ${nf.format(list.length)} envíos`;
   const extra=["Nombre de Tienda","Fecha Registro"];
-  $("dtab").innerHTML=`<thead><tr><th>Código Seguimiento</th><th>Estado Zeus</th><th>Estado TMS</th><th>Fecha estado TMS</th><th>Turno</th><th>Motivo inventario</th><th>Flota</th><th>Placa</th><th>Vuelta</th>${extra.map(e=>`<th>${e}</th>`).join("")}</tr></thead><tbody>`+
-    list.slice(0,1000).map(r=>`<tr><td>${esc(r.c)}</td><td>${esc(r.e)}</td><td>${esc(r.m)}</td><td>${esc(r.mf)}</td><td>${esc(r.u)}</td><td>${r.i==="(sin inventario)"?"":esc(r.i)}${r.iq?' <span class="chip">en cuarentena</span>':""}</td><td>${esc(r.f)}</td><td>${esc(r.p)}${r.p0!==r.p?` <small>(orig. ${esc(r.p0)})</small>`:""}</td><td>${esc(r.v)}</td>${extra.map(e=>`<td>${esc(r.x[e]??"")}</td>`).join("")}</tr>`).join("")+
-    (list.length>1000?`<tr><td colspan="11">Se muestran 1.000 de ${nf.format(list.length)}; «Copiar códigos» copia todos.</td></tr>`:"")+"</tbody>";
+  $("dtab").innerHTML=`<thead><tr><th>Código Seguimiento</th><th>Estado Zeus</th><th>Estado TMS</th><th>Fecha estado TMS</th><th>Turno</th><th>Motivo inventario</th><th>Flota</th><th>Negocio</th><th>Placa</th><th>Vuelta</th>${extra.map(e=>`<th>${e}</th>`).join("")}</tr></thead><tbody>`+
+    list.slice(0,1000).map(r=>`<tr><td>${esc(r.c)}</td><td>${esc(r.e)}</td><td>${esc(r.m)}</td><td>${esc(r.mf)}</td><td>${esc(r.u)}</td><td>${r.i==="(sin inventario)"?"":esc(r.i)}${r.iq?' <span class="chip">en cuarentena</span>':""}</td><td>${esc(r.f)}</td><td>${esc(r.g)}</td><td>${esc(r.p)}${r.p0!==r.p?` <small>(orig. ${esc(r.p0)})</small>`:""}</td><td>${esc(r.v)}</td>${extra.map(e=>`<td>${esc(r.x[e]??"")}</td>`).join("")}</tr>`).join("")+
+    (list.length>1000?`<tr><td colspan="12">Se muestran 1.000 de ${nf.format(list.length)}; «Copiar códigos» copia todos.</td></tr>`:"")+"</tbody>";
   $("det").hidden=false;
 }
 
@@ -495,8 +550,8 @@ const dz=document.body;
 dz.addEventListener("dragover",e=>{e.preventDefault();$("drop").classList.add("drop")});
 dz.addEventListener("dragleave",e=>{if(!e.relatedTarget)$("drop").classList.remove("drop")});
 dz.addEventListener("drop",e=>{e.preventDefault();$("drop").classList.remove("drop");parseFiles(e.dataTransfer.files)});
-for(const id of ["fTurno","fPlaca","fVuelta","fFlota","fTms","dim"])$(id).addEventListener("change",()=>{if(id==="dim")sel=null,$("det").hidden=true;render()});
-$("reset").addEventListener("click",()=>{for(const id of ["fTurno","fPlaca","fVuelta","fFlota","fTms"])$(id).value="";render()});
+for(const id of ["fTurno","fNeg","fPlaca","fVuelta","fFlota","fTms","dim"])$(id).addEventListener("change",()=>{if(id==="dim")sel=null,$("det").hidden=true;render()});
+$("reset").addEventListener("click",()=>{for(const id of ["fTurno","fNeg","fPlaca","fVuelta","fFlota","fTms"])$(id).value="";render()});
 const pickCell=t=>{const c=t.closest&&t.closest(".cell");if(!c)return;sel={k:c.dataset.k,s:c.dataset.s};render();$("det").scrollIntoView({behavior:"smooth",block:"nearest"})};
 $("pv").addEventListener("click",e=>pickCell(e.target));
 $("pv").addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();pickCell(e.target)}});
