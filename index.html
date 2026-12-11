@@ -124,6 +124,7 @@ textarea:focus-visible,input[type=text]:focus-visible{outline:3px solid var(--re
 .neg td select{min-height:36px;min-width:12em}
 .neg input[type=checkbox]{width:20px;height:20px}
 .neg th:first-child,.neg td:first-child{min-width:0;width:2.5em}
+.logo{display:block;height:40px;width:auto;margin-bottom:18px}
 .chip{display:inline-block;font-size:13px;padding:1px 8px;border:1px solid var(--rule);margin-left:6px}
 @media(max-width:700px){.invg{grid-template-columns:minmax(0,1fr)}.cruce{grid-template-columns:minmax(0,1fr)}.top{grid-template-columns:minmax(0,1fr)}.load{align-items:stretch}.src{text-align:left}.ctrl .acts{margin-left:0}.br{grid-template-columns:6.5em minmax(0,1fr) 4.2em;gap:8px}}
 @media(max-width:600px){table{font-size:13px}th,td{padding:6px 4px}th{min-width:4.6em}select{min-width:8em}}
@@ -134,6 +135,7 @@ textarea:focus-visible,input[type=text]:focus-visible{outline:3px solid var(--re
 <header class="band"><div class="wrap">
   <div class="top">
     <div>
+      <picture><source srcset="img/logo-hdl-blanco.png" media="(prefers-color-scheme: dark)"><img class="logo" src="img/logo-hdl.png" alt="Home Delivery Logistics" width="284" height="56"></picture>
       <h1 id="ttl">Status de despacho</h1>
       <p class="sub" id="sub">Carga el reporte Zeus y, si quieres cruzarlo, uno o varios reportes TMS.</p>
     </div>
