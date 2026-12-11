@@ -13,9 +13,10 @@ from copy import copy
 MAPEO = {
     "ADICIONAL":        "Listo para despacho",
     "APROBADO":         "Listo para despacho",
-    "ASIGNADO A FLOTA": "Pendiente",
+    "ASIGNADO A FLOTA": "Recepción",
+    "ETIQUETADO":       "Etiquetado",
+    "ANCLADO":          "Anclaje",
     "DESPACHADO":       "Despachado",
-    "ETIQUETADO":       "En proceso",
     "RECHAZADO":        "En gestión de devolución",
     "RETIRADO":         "Retirado de despacho",
 }
@@ -26,6 +27,8 @@ MAPEO_FLOTA = {
     "OLVA":                "T3",
     "ANDES":               "T3",
     "CTT NORTE CHICO":     "T3",
+    "MBOX SODIMAC":        "T1",
+    "MBOX SENDER":         "T1",
     "SIN FLOTA":           "S/T",
 }
 SIN_MAPEO = "SIN CLASIFICAR"   # valor si aparece un Estado/Flota nuevo

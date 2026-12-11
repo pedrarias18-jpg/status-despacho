@@ -1,36 +1,43 @@
 # Status de despacho
 
-Herramientas para clasificar el reporte Zeus por **STATUS_DESPACHO** (desde `Estado`) y **TIPO_FLOTA** (desde `Flota`).
+Herramientas para clasificar el reporte Zeus por **STATUS_DESPACHO** (desde `Estado`) y **TIPO_FLOTA** (desde `Flota`), y seguir el avance del despacho por placa y vuelta.
 
 ## `index.html` — dashboard web
-Abre el archivo en el navegador (o publícalo con GitHub Pages) y carga el `.xlsx` de Zeus. La página no trae datos incorporados: abre vacía hasta que se carga un archivo.
-- Tabla dinámica por tipo de flota, flota, placa o vuelta, con filtros por Placa, Vuelta y Flota.
-- **Cruce con TMS**: carga junto al Zeus uno o varios reportes TMS (`reportebyTMS…xlsx`), en cualquier orden; la página reconoce cada archivo. Se cruza `Codigo Seguimiento` (Zeus) = `RASTREO` (TMS).
-- **Filtro por turno** según la hora de `Fecha Registro` (por defecto mañana 06:00, tarde 14:00, noche 22:00; se puede cambiar en la página).
-- Clic en una celda para ver sus códigos de seguimiento.
+Publicado en https://status-despacho.vercel.app. También se puede abrir el archivo directamente en el navegador. La página no trae datos incorporados: abre vacía hasta que se carga un archivo.
+- Tabla dinámica y barras de avance por **placa y vuelta** (por defecto), tipo de flota, flota, placa, vuelta, turno, estado TMS o motivo de inventario.
+- Filtros por Turno, Placa, Vuelta, Flota y Estado TMS.
+- **Cruce con TMS**: carga junto al Zeus uno o varios reportes TMS (`reportebyTMS…xlsx`), en cualquier orden; la página reconoce cada archivo. Se cruza `Codigo Seguimiento` (Zeus) = `RASTREO` (TMS). Si un rastreo aparece en varios archivos se usa el de `FECHA_ESTADO` más reciente.
+- **Turno por flota**: cada flota tiene un turno fijo (ver tabla de reglas). Las flotas sin turno aparecen como «Sin turno asignado» y la página avisa cuáles son.
+- **Inventariado**: pega códigos de seguimiento y un motivo para marcarlos como inventariados. La lista se guarda en el navegador; se puede exportar e importar como CSV para pasarla a otro equipo.
+- Clic en una celda para ver sus códigos de seguimiento; botones para copiar la tabla o los códigos a Excel.
 - Sugiere agrupar placas con posibles errores de tipeo (O/0, I/1, S/5…); solo agrupa si el usuario acepta.
 - El archivo se procesa en el navegador; no se sube a ningún servidor.
 
+Las reglas se editan al inicio del `<script>` de `index.html`: `SM` (status), `FM` (tipo de flota), `TURNO_FLOTA` (turno) y `TMS_RULES` (cruce con TMS).
+
 ## `agregar_status_despacho.py` — Google Colab
-Pega el script en una celda de Colab y ejecútalo: pide subir el reporte y descarga `<nombre>_STATUS.xlsx` con las dos columnas nuevas.
+Pega el script en una celda de Colab y ejecútalo: pide subir el reporte y descarga `<nombre>_STATUS.xlsx` con las columnas STATUS_DESPACHO y TIPO_FLOTA. Usa las mismas reglas de Zeus que el dashboard, pero no hace el cruce con TMS ni el inventariado.
 
 ## Reglas
+### Status (`Estado` de Zeus)
 | Estado | STATUS_DESPACHO |
 |---|---|
+| ASIGNADO A FLOTA | Recepción |
+| ETIQUETADO | Etiquetado |
+| ANCLADO | Anclaje |
 | ADICIONAL, APROBADO | Listo para despacho |
-| ASIGNADO A FLOTA | Pendiente |
-| DESPACHADO | Despachado |
-| ETIQUETADO | En proceso |
 | RECHAZADO | En gestión de devolución |
+| DESPACHADO | Despachado |
 | RETIRADO | Retirado de despacho |
 
-| Flota | TIPO_FLOTA |
+Valores nuevos quedan como `SIN CLASIFICAR`.
+
+### Tipo de flota y turno
+| Flota | TIPO_FLOTA / Turno |
 |---|---|
-| OF MOTORIZADOS, VANS RUTEO DINAMICO, VANS RUTEO ESTATICO | T1 |
+| OF MOTORIZADOS, VANS RUTEO DINAMICO, VANS RUTEO ESTATICO, MBOX SODIMAC, MBOX SENDER | T1 |
 | OLVA, ANDES, CTT NORTE CHICO | T3 |
 | SIN FLOTA | S/T |
-
-Valores nuevos quedan como `SIN CLASIFICAR`.
 
 ### Cruce con TMS (`ESTADO_TMS`)
 | Estado TMS | Status final |
@@ -38,4 +45,9 @@ Valores nuevos quedan como `SIN CLASIFICAR`.
 | Cuarentena | Gestión post venta |
 | En bodega Crossdock | Se respeta el status de Zeus |
 | En Reparto, Entregado, Excepción de Entrega | Despachado |
-| Otros estados o rastreo no encontrado | Se respeta el status de Zeus (marcado "revisar") |
+| Rechazado | En gestión de devolución |
+| Otros estados | Se respeta el status de Zeus (marcado «revisar») |
+| Rastreo no encontrado en TMS | Se respeta el status de Zeus |
+
+### Inventariado
+Un código marcado como inventariado pasa a **Inventariado**, por encima del status de Zeus y de TMS, salvo que esté en Cuarentena en TMS: en ese caso se mantiene como Gestión post venta.
