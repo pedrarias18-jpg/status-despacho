@@ -167,7 +167,7 @@ textarea:focus-visible,input[type=text]:focus-visible{outline:3px solid var(--re
     <label for="fNeg">Negocio<select id="fNeg"></select></label>
     <label for="fTms">Estado TMS<select id="fTms"></select></label>
     <label for="dim">Filas de la tabla<select id="dim">
-      <option value="pv" selected>Placa y vuelta</option><option value="gp">Negocio y placa</option><option value="g">Negocio</option><option value="t">Tipo flota</option><option value="f">Flota</option><option value="p">Placa</option><option value="v">Vuelta</option><option value="u">Turno</option><option value="m">Estado TMS</option><option value="i">Motivo inventario</option>
+      <option value="gv" selected>Negocio y vuelta</option><option value="pv">Placa y vuelta</option><option value="gp">Negocio y placa</option><option value="g">Negocio</option><option value="t">Tipo flota</option><option value="f">Flota</option><option value="p">Placa</option><option value="v">Vuelta</option><option value="u">Turno</option><option value="m">Estado TMS</option><option value="i">Motivo inventario</option>
     </select></label>
     <div class="acts"><button class="btn" id="negBtn" type="button" aria-expanded="false" aria-controls="negSec">Asignar negocio</button><button class="btn ghost" id="reset" type="button">Quitar filtros</button></div>
   </div>
@@ -178,6 +178,7 @@ textarea:focus-visible,input[type=text]:focus-visible{outline:3px solid var(--re
       <label for="negBulk" style="display:flex;gap:8px;align-items:center;font-size:14px">Negocio<select id="negBulk"></select></label>
       <button class="btn" id="negApply" type="button" disabled>Aplicar a marcadas</button>
       <span class="cnt" id="negCnt"></span>
+      <button class="btn ghost" id="negClear" type="button" style="margin-left:auto">Desasignar todas</button>
     </div>
     <div class="scroll"><table id="negTab"></table></div>
   </section>
@@ -258,7 +259,7 @@ const NOTURNO="Sin turno asignado";
 // Negocios de origen que se pueden asignar a cada placa (edítalos aquí)
 const NEGOCIOS=["FALABELLA-VES","BTL LURIN","TOTTUS HUACHIPA"];
 const NONEG="Sin negocio asignado";
-const DIMN={pv:"placa y vuelta",gp:"negocio y placa",g:"negocio",t:"tipo de flota",f:"flota",p:"placa",v:"vuelta",u:"turno",m:"estado TMS",i:"motivo inventario"};
+const DIMN={gv:"negocio y vuelta",pv:"placa y vuelta",gp:"negocio y placa",g:"negocio",t:"tipo de flota",f:"flota",p:"placa",v:"vuelta",u:"turno",m:"estado TMS",i:"motivo inventario"};
 // Reglas del cruce con TMS: devuelve el status final o null para respetar el status de Zeus
 const TMS_RULES=[
   {k:["CUARENTENA"],to:PV,txt:"Gestión post venta"},
@@ -323,6 +324,7 @@ function renderNeg(){
   $("negTab").innerHTML=ps.length?`<thead><tr><th><input type="checkbox" id="negAll" aria-label="Marcar todas"></th><th>Placa</th><th>Envíos</th><th>Negocio</th></tr></thead><tbody>`+
     ps.map(p=>`<tr><td><input type="checkbox" data-p="${esc(p)}" aria-label="Marcar ${esc(p)}"></td><td>${esc(p)}</td><td>${nf.format(cnt[p])}</td><td><select data-p="${esc(p)}" aria-label="Negocio de ${esc(p)}">${negOpts(neg[p]||"")}</select></td></tr>`).join("")+"</tbody>"
     :`<tbody><tr><td style="color:var(--mut)">Carga el reporte Zeus para ver sus placas.</td></tr></tbody>`;
+  const nc=$("negClear");nc.disabled=!Object.keys(neg).length;nc.dataset.sure="";nc.textContent="Desasignar todas";
   $("negCnt").textContent=ps.length?`${nf.format(ps.length)} placas · ${nf.format(sin)} sin negocio`:"";
   negMarked();
 }
@@ -335,6 +337,10 @@ $("negTab").addEventListener("change",e=>{const t=e.target;
   if(t.id==="negAll"){for(const c of $("negTab").querySelectorAll("tbody input[type=checkbox]"))c.checked=t.checked;negMarked();return}
   if(t.type==="checkbox"){negMarked();return}
   if(t.tagName==="SELECT"){const p=t.dataset.p;if(t.value)neg[p]=t.value;else delete neg[p];negChanged()}});
+$("negClear").addEventListener("click",()=>{const b=$("negClear");
+  if(!Object.keys(neg).length)return;
+  if(b.dataset.sure!=="1"){b.dataset.sure="1";b.textContent="¿Desasignar todas las placas?";return}
+  b.dataset.sure="";b.textContent="Desasignar todas";neg={};negChanged()});
 $("negApply").addEventListener("click",()=>{const v=$("negBulk").value;
   for(const c of $("negTab").querySelectorAll("tbody input:checked")){if(v)neg[c.dataset.p]=v;else delete neg[c.dataset.p]}
   negChanged()});
@@ -391,7 +397,7 @@ function filtered(){const G=$("fNeg").value,P=$("fPlaca").value,V=$("fVuelta").v
 
 const SEP="\u0001";
 // Vistas anidadas: [campo del grupo, campo de la subfila, nombre del grupo, nombre de la subfila, prefijo de la subfila]
-const NEST={pv:["p","v","Placa","Vuelta","Vuelta "],gp:["g","p","Negocio","Placa",""]};
+const NEST={pv:["p","v","Placa","Vuelta","Vuelta "],gp:["g","p","Negocio","Placa",""],gv:["g","v","Negocio","Vuelta","Vuelta "]};
 const keyOf=(r,d)=>NEST[d]?r[NEST[d][0]]+SEP+r[NEST[d][1]]:r[d];
 function rowKeys(d,list){const ks=[...new Set(list.map(r=>r[d]))];
   if(d==="t"){const o=["T1","T3","S/T"];return ks.sort((a,b)=>(o.indexOf(a)+1||9)-(o.indexOf(b)+1||9)||a.localeCompare(b))}
@@ -457,7 +463,7 @@ function showDet(){
   const d=$("dim").value,list=filtered().filter(r=>r.s===sel.s&&(NEST[d]?(r[NEST[d][0]]===sel.k||keyOf(r,d)===sel.k):r[d]===sel.k));
   if(!list.length){$("det").hidden=true;sel=null;return}
   lastCodes=list.map(r=>r.c);
-  $("dt").textContent=`${sel.s} · ${sel.k.split(SEP).join(d==="pv"?" · vuelta ":" · ")} — ${nf.format(list.length)} envíos`;
+  $("dt").textContent=`${sel.s} · ${sel.k.split(SEP).join(NEST[d]&&NEST[d][1]==="v"?" · vuelta ":" · ")} — ${nf.format(list.length)} envíos`;
   const extra=["Nombre de Tienda","Fecha Registro"];
   $("dtab").innerHTML=`<thead><tr><th>Código Seguimiento</th><th>Estado Zeus</th><th>Estado TMS</th><th>Fecha estado TMS</th><th>Turno</th><th>Motivo inventario</th><th>Flota</th><th>Negocio</th><th>Placa</th><th>Vuelta</th>${extra.map(e=>`<th>${e}</th>`).join("")}</tr></thead><tbody>`+
     list.slice(0,1000).map(r=>`<tr><td>${esc(r.c)}</td><td>${esc(r.e)}</td><td>${esc(r.m)}</td><td>${esc(r.mf)}</td><td>${esc(r.u)}</td><td>${r.i==="(sin inventario)"?"":esc(r.i)}${r.iq?' <span class="chip">en cuarentena</span>':""}</td><td>${esc(r.f)}</td><td>${esc(r.g)}</td><td>${esc(r.p)}${r.p0!==r.p?` <small>(orig. ${esc(r.p0)})</small>`:""}</td><td>${esc(r.v)}</td>${extra.map(e=>`<td>${esc(r.x[e]??"")}</td>`).join("")}</tr>`).join("")+
