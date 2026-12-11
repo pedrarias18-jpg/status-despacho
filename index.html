@@ -13,7 +13,7 @@
          verde #87D205, azul #0053D2, gris #929A99; degradado verde → azul → magenta
    TIPO Aeonik (instalada en los equipos de la empresa); si no está, Inter de Google Fonts
    LAYOUT título + carga arriba, cifras por status, filtros, barras, tabla dinámica; en móvil se apila */
-:root{color-scheme:light dark;--font:Aeonik,Inter,system-ui,sans-serif;--hd-pink:#F11062;--hd-green:#87D205;--hd-blue:#0053D2;--hd-grey:#929A99;--hd-slate:#323940;--grad:linear-gradient(90deg,var(--hd-green),var(--hd-blue) 50%,var(--hd-pink));--bg:light-dark(#fff,#1d2125);--ink:light-dark(#323940,#f1f2f3);--mut:light-dark(#5f6870,#a9b0b6);--rule:light-dark(#dfe2e4,#353c43);--soft:light-dark(#f2f3f4,#272d33);--red:var(--hd-pink);
+:root{color-scheme:light;--font:Aeonik,Inter,system-ui,sans-serif;--hd-pink:#F11062;--hd-green:#87D205;--hd-blue:#0053D2;--hd-grey:#929A99;--hd-slate:#323940;--grad:linear-gradient(90deg,var(--hd-green),var(--hd-blue) 50%,var(--hd-pink));--bg:light-dark(#fff,#1d2125);--ink:light-dark(#323940,#f1f2f3);--mut:light-dark(#5f6870,#a9b0b6);--rule:light-dark(#dfe2e4,#353c43);--soft:light-dark(#f2f3f4,#272d33);--red:var(--hd-pink);
 --c0:light-dark(#323940,#e9ebed);--c1:var(--hd-pink);--c2:light-dark(#f8a0c0,#8e2a52);--c3:var(--hd-grey);--c4:light-dark(#5f6870,#b8bec3);--c5:light-dark(#d5d9dc,#454d55);--c6:#f5a623;--c7:var(--hd-blue);--c8:var(--hd-green);--c9:light-dark(#0f8b8d,#3cc3c5)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
@@ -21,7 +21,14 @@ html,body{margin:0}
 body{background:var(--bg);color:var(--ink);font:16px/1.5 var(--font);overflow-x:clip}
 .band{padding:clamp(20px,3vw,40px) max(4vw,16px)}
 .wrap{max-width:1240px;margin:0 auto}
-header.band{border-top:10px solid;border-image:var(--grad) 1;padding-bottom:12px}
+/* Encabezado: bloque gris pizarra con el círculo degradado de la marca (como las portadas del PPT) */
+header.band{--ink:#fff;--bg:var(--hd-slate);--mut:#c5cad0;--rule:rgba(255,255,255,.18);background:var(--hd-slate);color:#fff;position:relative;overflow:hidden;border-top:6px solid;border-image:var(--grad) 1;padding-bottom:18px}
+header.band::before{content:"";position:absolute;width:clamp(320px,46vw,620px);aspect-ratio:1;border-radius:50%;right:clamp(-260px,-12vw,-80px);top:clamp(-380px,-22vw,-160px);background:linear-gradient(200deg,var(--hd-green) 8%,var(--hd-grey) 38%,var(--hd-blue) 68%,var(--hd-pink) 96%);pointer-events:none}
+header.band .wrap{position:relative}
+header.band .btn:hover{color:#fff}
+.k .sw{box-shadow:0 0 0 1px rgba(255,255,255,.55)}
+h2::before{content:"";display:inline-block;width:.42em;height:.42em;border-radius:50%;background:var(--hd-pink);margin-right:.45em;vertical-align:.12em}
+.inv{background:var(--soft);padding:4px clamp(16px,2.5vw,28px) 24px!important;border-top:0!important;border-radius:0 0 28px 0}
 .top{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:20px 32px;align-items:end}
 h1{font-weight:800;font-size:clamp(28px,4.2vw,46px);line-height:1.05;letter-spacing:-.02em;margin:0;text-wrap:balance}
 h1 em{font-style:normal;color:var(--red)}
@@ -135,7 +142,7 @@ textarea:focus-visible,input[type=text]:focus-visible{outline:3px solid var(--re
 <header class="band"><div class="wrap">
   <div class="top">
     <div>
-      <picture><source srcset="img/logo-hdl-blanco.png" media="(prefers-color-scheme: dark)"><img class="logo" src="img/logo-hdl.png" alt="Home Delivery Logistics" width="284" height="56"></picture>
+      <picture><img class="logo" src="img/logo-hdl-blanco.png" alt="Home Delivery Logistics" width="284" height="56"></picture>
       <h1 id="ttl">Status de despacho</h1>
       <p class="sub" id="sub">Carga el reporte Zeus y, si quieres cruzarlo, uno o varios reportes TMS.</p>
     </div>
