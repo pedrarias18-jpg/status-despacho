@@ -6,29 +6,28 @@
 <title>Status de despacho</title>
 <meta name="claude:search" content="Dashboard de status de despacho que lee un reporte Excel de envíos en el navegador. El usuario carga el archivo, se clasifica cada envío por STATUS_DESPACHO y TIPO_FLOTA, y se muestra una tabla dinámica con filtros por placa, vuelta y flota, barras apiladas y detalle de códigos por celda. Cruza con uno o varios reportes TMS por número de rastreo y filtra por turno asignado a cada flota. Incluye un módulo para marcar registros como inventariados con su motivo. Sugiere agrupar placas con posibles errores de tipeo, solo si el usuario lo acepta. Abre vacío hasta cargar un archivo. Estilo de horario suizo en blanco, negro y rojo.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400..800&display=swap" rel="stylesheet">
 <style>
-/* VOICE work: an operations dispatch board read by the team every shift
-   IDEA a Swiss station departures board: strict grid, hanging numerals, red for what must leave next
-   PICTURE stacked 100% bars per fleet group with the pivot table directly under them
-   COLOUR white / black, signal red #e4002b for "listo para despacho", one grey family
-   TYPE Archivo expanded 800 for numerals and titles + Archivo text
-   LAYOUT title + loader on top rule, status figures in a row, filters, bars, pivot; phone stacks */
-:root{color-scheme:light dark;--bg:light-dark(#fff,#0e0e0e);--ink:light-dark(#111,#f1f1f1);--mut:light-dark(#666,#a3a3a3);--rule:light-dark(#d9d9d9,#2c2c2c);--soft:light-dark(#f3f3f3,#1a1a1a);--red:#e4002b;
---c0:light-dark(#111,#f1f1f1);--c1:#e4002b;--c2:light-dark(#f39aa8,#8f2236);--c3:light-dark(#a8a8a8,#6a6a6a);--c4:light-dark(#555,#b8b8b8);--c5:light-dark(#d4d4d4,#3a3a3a);--c6:#f5a623;--c7:light-dark(#1f5fbf,#6ea1ec);--c8:light-dark(#c9a04a,#a8822f);--c9:light-dark(#0f8b8d,#3cc3c5)}
+/* Marca Home Delivery Logistics (PPT de marca HDL):
+   COLOR texto gris pizarra #323940, acento magenta #F11062 («listo para despacho»),
+         verde #87D205, azul #0053D2, gris #929A99; degradado verde → azul → magenta
+   TIPO Aeonik (instalada en los equipos de la empresa); si no está, Inter de Google Fonts
+   LAYOUT título + carga arriba, cifras por status, filtros, barras, tabla dinámica; en móvil se apila */
+:root{color-scheme:light dark;--font:Aeonik,Inter,system-ui,sans-serif;--hd-pink:#F11062;--hd-green:#87D205;--hd-blue:#0053D2;--hd-grey:#929A99;--hd-slate:#323940;--grad:linear-gradient(90deg,var(--hd-green),var(--hd-blue) 50%,var(--hd-pink));--bg:light-dark(#fff,#1d2125);--ink:light-dark(#323940,#f1f2f3);--mut:light-dark(#5f6870,#a9b0b6);--rule:light-dark(#dfe2e4,#353c43);--soft:light-dark(#f2f3f4,#272d33);--red:var(--hd-pink);
+--c0:light-dark(#323940,#e9ebed);--c1:var(--hd-pink);--c2:light-dark(#f8a0c0,#8e2a52);--c3:var(--hd-grey);--c4:light-dark(#5f6870,#b8bec3);--c5:light-dark(#d5d9dc,#454d55);--c6:#f5a623;--c7:var(--hd-blue);--c8:var(--hd-green);--c9:light-dark(#0f8b8d,#3cc3c5)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0}
-body{background:var(--bg);color:var(--ink);font:16px/1.5 Archivo,system-ui,sans-serif;overflow-x:clip}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 var(--font);overflow-x:clip}
 .band{padding:clamp(20px,3vw,40px) max(4vw,16px)}
 .wrap{max-width:1240px;margin:0 auto}
-header.band{border-top:10px solid var(--ink);padding-bottom:12px}
+header.band{border-top:10px solid;border-image:var(--grad) 1;padding-bottom:12px}
 .top{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:20px 32px;align-items:end}
-h1{font-stretch:112%;font-weight:800;font-size:clamp(28px,4.2vw,46px);line-height:1.05;letter-spacing:-.02em;margin:0;text-wrap:balance}
+h1{font-weight:800;font-size:clamp(28px,4.2vw,46px);line-height:1.05;letter-spacing:-.02em;margin:0;text-wrap:balance}
 h1 em{font-style:normal;color:var(--red)}
 .sub{color:var(--mut);margin:10px 0 0;max-width:68ch}
 .load{display:flex;flex-direction:column;align-items:flex-end;gap:6px}
-.btn{font:600 16px Archivo,sans-serif;min-height:44px;padding:0 18px;border:2px solid var(--ink);background:var(--ink);color:var(--bg);cursor:pointer;border-radius:0}
+.btn{font:600 16px var(--font);min-height:44px;padding:0 18px;border:2px solid var(--ink);background:var(--ink);color:var(--bg);cursor:pointer;border-radius:0}
 .btn.ghost{background:transparent;color:var(--ink)}
 .btn:hover{background:var(--red);border-color:var(--red);color:#fff}
 .btn:focus-visible,select:focus-visible,.cell:focus-visible{outline:3px solid var(--red);outline-offset:2px}
@@ -37,15 +36,15 @@ h1 em{font-style:normal;color:var(--red)}
 .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(9.5em,1fr));border-top:2px solid var(--ink);margin-top:22px}
 .k{padding:12px 14px 4px 0;border-right:1px solid var(--rule)}
 .k:last-child{border-right:0}
-.k b{display:block;font-stretch:112%;font-weight:800;font-size:clamp(26px,3.4vw,40px);line-height:1;font-variant-numeric:tabular-nums;white-space:nowrap}
+.k b{display:block;font-weight:800;font-size:clamp(26px,3.4vw,40px);line-height:1;font-variant-numeric:tabular-nums;white-space:nowrap}
 .k span{display:flex;gap:8px;align-items:center;font-size:14px;margin-top:6px}
 .k small{display:block;color:var(--mut);font-size:13px}
 .sw{width:12px;height:12px;flex:none}
 .ctrl{display:flex;flex-wrap:wrap;gap:14px 20px;align-items:end;padding-block:16px;border-top:1px solid var(--rule);border-bottom:1px solid var(--rule)}
 .ctrl label{display:grid;gap:4px;font-size:13px;color:var(--mut)}
-select{font:16px Archivo,sans-serif;min-height:44px;padding:0 10px;border:1.5px solid var(--ink);background:var(--bg);color:var(--ink);border-radius:0;min-width:10em}
+select{font:16px var(--font);min-height:44px;padding:0 10px;border:1.5px solid var(--ink);background:var(--bg);color:var(--ink);border-radius:0;min-width:10em}
 .ctrl .acts{margin-left:auto;display:flex;flex-wrap:wrap;gap:8px}
-h2{font-stretch:112%;font-weight:800;font-size:22px;letter-spacing:-.01em;margin:28px 0 12px}
+h2{font-weight:800;font-size:22px;letter-spacing:-.01em;margin:28px 0 12px}
 .bars{display:grid;gap:10px}
 .br{display:grid;grid-template-columns:9em minmax(0,1fr) 5.5em;gap:12px;align-items:center}
 .br .nm{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -77,7 +76,7 @@ tr.sub td:first-child{padding-left:28px}
 .err{color:var(--red);font-weight:600}
 .empty{display:grid;gap:10px;justify-items:start;border:2px dashed var(--rule);padding:clamp(24px,5vw,56px);margin-top:20px}
 .empty[hidden],#main[hidden]{display:none}
-.empty b{font-stretch:112%;font-weight:800;font-size:clamp(20px,2.6vw,28px);line-height:1.15}
+.empty b{font-weight:800;font-size:clamp(20px,2.6vw,28px);line-height:1.15}
 .empty span{color:var(--mut);max-width:60ch}
 .sug{border:2px solid var(--red);padding:14px 16px;margin:18px 0 4px}
 .sug[hidden]{display:none}
@@ -85,7 +84,7 @@ tr.sub td:first-child{padding-left:28px}
 .sug p{margin:0 0 10px;color:var(--mut);font-size:14px;max-width:80ch}
 .sg{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;padding:10px 0;border-top:1px solid var(--rule)}
 .sg .pl{flex:1 1 16em;font-variant-numeric:tabular-nums}
-.sg .pl b{font-stretch:112%;font-weight:800}
+.sg .pl b{font-weight:800}
 .sg .pl small{color:var(--mut)}
 .sg label{display:flex;gap:8px;align-items:center;font-size:14px}
 .sg .btn{min-height:40px;padding:0 14px;font-size:15px}
@@ -94,18 +93,18 @@ tr.sub td:first-child{padding-left:28px}
 .cruce table td:first-child{white-space:normal}
 .chg{display:grid;gap:6px;align-content:start}
 .chg div{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}
-.chg b{font-stretch:112%;font-weight:800;font-size:22px;font-variant-numeric:tabular-nums;min-width:3.2em}
+.chg b{font-weight:800;font-size:22px;font-variant-numeric:tabular-nums;min-width:3.2em}
 .rule{font-size:13px;color:var(--mut)}
 .turnos{margin-top:12px;font-size:14px}
 .turnos summary{cursor:pointer;color:var(--mut);min-height:32px}
 .tg{display:flex;flex-wrap:wrap;gap:10px 18px;padding:8px 0}
 .tg label{display:grid;gap:4px;font-size:13px;color:var(--mut)}
-input[type=time]{font:16px Archivo,sans-serif;min-height:44px;padding:0 8px;border:1.5px solid var(--ink);background:var(--bg);color:var(--ink);border-radius:0}
+input[type=time]{font:16px var(--font);min-height:44px;padding:0 8px;border:1.5px solid var(--ink);background:var(--bg);color:var(--ink);border-radius:0}
 .inv{border-top:2px solid var(--ink);margin-top:28px;padding-top:4px}
 .invg{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:20px 40px}
 .invf{display:grid;gap:12px;align-content:start}
 .invf label{display:grid;gap:4px;font-size:13px;color:var(--mut)}
-textarea,input[type=text]{font:16px Archivo,sans-serif;padding:10px;border:1.5px solid var(--ink);background:var(--bg);color:var(--ink);border-radius:0;width:100%}
+textarea,input[type=text]{font:16px var(--font);padding:10px;border:1.5px solid var(--ink);background:var(--bg);color:var(--ink);border-radius:0;width:100%}
 textarea{min-height:150px;resize:vertical;font-variant-numeric:tabular-nums}
 input[type=text]{min-height:44px}
 textarea:focus-visible,input[type=text]:focus-visible{outline:3px solid var(--red);outline-offset:2px}
