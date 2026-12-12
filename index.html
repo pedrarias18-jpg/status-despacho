@@ -139,6 +139,47 @@ textarea:focus-visible,input[type=text]:focus-visible{outline:3px solid var(--re
 .chip{display:inline-block;font-size:13px;padding:1px 8px;border:1px solid var(--rule);margin-left:6px}
 @media(max-width:700px){.invg{grid-template-columns:minmax(0,1fr)}.cruce{grid-template-columns:minmax(0,1fr)}.top{grid-template-columns:minmax(0,1fr)}.load{align-items:stretch}.src,.sync{text-align:left}.ctrl .acts{margin-left:0}.br{grid-template-columns:6.5em minmax(0,1fr) 4.2em;gap:8px}}
 @media(max-width:600px){table{font-size:13px}th,td{padding:6px 4px}th{min-width:4.6em}select{min-width:8em}}
+/* Personalizar vista (todas las pantallas): secciones y tarjetas que cada usuario oculta en su equipo */
+.vista{border:2px solid var(--ink);padding:16px;margin-top:16px}
+.vista[hidden]{display:none}
+.vista h3{margin:0;font-size:18px}
+.vista p{margin:6px 0 10px;color:var(--mut);font-size:14px}
+.vista fieldset{border:0;padding:0;margin:0 0 12px}
+.vista legend{font-size:13px;color:var(--mut);padding:0;margin-bottom:6px}
+.vg{display:flex;flex-wrap:wrap;gap:6px 18px}
+.vg label{display:flex;gap:8px;align-items:center;min-height:36px;font-size:15px}
+.vg input{width:20px;height:20px;accent-color:var(--hd-pink)}
+.oculto,.k.oculto{display:none!important}
+.mbar{display:none}
+/* Celular: cifras compactas, filtros plegables en 2 columnas, barra fija arriba, primera columna de la tabla fija */
+@media(max-width:700px){
+  .logo{height:30px;margin-bottom:12px}
+  h1{font-size:24px}.sub{font-size:14px;margin-top:6px}
+  header.band{padding-top:16px;padding-bottom:12px}
+  .kpis{grid-template-columns:repeat(3,minmax(0,1fr));margin-top:14px}
+  .k{padding:8px 8px 6px 0;border-right:0;border-bottom:1px solid var(--rule)}
+  .k b{font-size:22px}
+  .k span{font-size:12px;line-height:1.2;gap:5px;margin-top:4px;align-items:flex-start}
+  .k span .sw{width:10px;height:10px;margin-top:2px}
+  .k small{font-size:11px}
+  .mbar{display:flex;gap:8px;align-items:center;position:sticky;top:0;z-index:5;background:var(--bg);padding:10px 0;margin:0 -2px;border-bottom:1px solid var(--rule)}
+  .mbar .btn{min-height:40px;padding:0 14px;font-size:15px}
+  .fsum{flex:1;font-size:13px;color:var(--mut);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  #vBtn{display:none}
+  .ctrl{display:none;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 12px;border-top:0;padding-top:12px}
+  .ctrl.open{display:grid}
+  .ctrl select{width:100%;min-width:0}
+  .ctrl label[for=fTurno]{order:1}.ctrl label[for=fNeg]{order:2}.ctrl label[for=fPlaca]{order:3}.ctrl label[for=fVuelta]{order:4}
+  .ctrl label[for=fFlota]{order:5}.ctrl label[for=fTms]{order:6}.ctrl label[for=dim]{order:7;grid-column:1/-1}
+  .ctrl .acts{order:8;grid-column:1/-1}.ctrl .acts .btn{flex:1}
+  h2{font-size:19px;margin:22px 0 10px}
+  .br{grid-template-columns:minmax(0,1fr) auto;gap:4px 8px}
+  .br .st{grid-column:1/-1;grid-row:2;height:26px}
+  .lg{font-size:13px;gap:4px 12px}
+  #pv th:first-child,#pv td:first-child{position:sticky;left:0;background:var(--bg);z-index:1;box-shadow:1px 0 0 var(--rule)}
+  #pv tr.grp td:first-child,#pv td.tot:first-child{background:var(--soft)}
+  .vista,.neg{padding:12px}
+}
 @media(prefers-reduced-motion:reduce){.st i{transition:none}}
 </style>
 </head>
@@ -172,7 +213,19 @@ textarea:focus-visible,input[type=text]:focus-visible{outline:3px solid var(--re
     <h2>Cruce con TMS</h2>
     <div class="cruce"><div class="scroll"><table id="cruceTab"></table></div><div class="chg" id="chg"></div></div>
   </section>
-  <div class="ctrl">
+  <div class="mbar" id="mbar">
+    <button class="btn" id="fBtn" type="button" aria-expanded="false" aria-controls="ctrl">Filtros</button>
+    <span class="fsum" id="fSum">Sin filtros</span>
+    <button class="btn ghost" id="vBtn2" type="button" aria-expanded="false" aria-controls="vista">Vista</button>
+  </div>
+  <section class="vista" id="vista" hidden>
+    <div class="dh"><h3>Personalizar vista</h3><button class="btn ghost" id="vClose" type="button">Cerrar</button></div>
+    <p>Elige qué ver. Se guarda solo en este equipo, así cada persona arma su vista sin cambiar la de los demás.</p>
+    <fieldset><legend>Secciones</legend><div class="vg" id="vSecs"></div></fieldset>
+    <fieldset><legend>Tarjetas de cifras</legend><div class="vg" id="vKpis"></div></fieldset>
+    <div class="row"><button class="btn ghost" id="vAll" type="button">Mostrar todo</button></div>
+  </section>
+  <div class="ctrl" id="ctrl">
     <label for="fTurno">Turno<select id="fTurno"></select></label>
     <label for="fPlaca">Placa<select id="fPlaca"></select></label>
     <label for="fVuelta">Vuelta<select id="fVuelta"></select></label>
@@ -182,7 +235,7 @@ textarea:focus-visible,input[type=text]:focus-visible{outline:3px solid var(--re
     <label for="dim">Filas de la tabla<select id="dim">
       <option value="gv" selected>Negocio y vuelta</option><option value="pv">Placa y vuelta</option><option value="gp">Negocio y placa</option><option value="g">Negocio</option><option value="t">Tipo flota</option><option value="f">Flota</option><option value="p">Placa</option><option value="v">Vuelta</option><option value="u">Turno</option><option value="m">Estado TMS</option><option value="i">Motivo inventario</option>
     </select></label>
-    <div class="acts"><button class="btn" id="negBtn" type="button" aria-expanded="false" aria-controls="negSec">Asignar negocio</button><button class="btn ghost" id="reset" type="button">Quitar filtros</button></div>
+    <div class="acts"><button class="btn" id="negBtn" type="button" aria-expanded="false" aria-controls="negSec">Asignar negocio</button><button class="btn ghost" id="reset" type="button">Quitar filtros</button><button class="btn ghost" id="vBtn" type="button" aria-expanded="false" aria-controls="vista">Personalizar vista</button></div>
   </div>
   <section class="neg" id="negSec" hidden>
     <div class="dh"><h3>Negocio de origen por placa</h3><button class="btn ghost" id="negClose" type="button">Cerrar</button></div>
@@ -197,10 +250,13 @@ textarea:focus-visible,input[type=text]:focus-visible{outline:3px solid var(--re
   </section>
   <div class="warn" id="tWarn" hidden></div>
 
+  <div id="barsSec">
   <h2 id="h2bars">Avance por tipo de flota</h2>
   <div class="bars" id="bars"></div>
   <div class="lg" id="lg"></div>
+  </div>
 
+  <div id="pvSec">
   <h2>Tabla dinámica · cuenta de Código Seguimiento</h2>
   <div class="scroll"><table id="pv"></table></div>
   <div style="display:flex;flex-wrap:wrap;gap:10px;margin-top:12px;align-items:center">
@@ -215,6 +271,7 @@ textarea:focus-visible,input[type=text]:focus-visible{outline:3px solid var(--re
   </section>
 
   <p class="note" id="foot"></p>
+  </div>
   </div>
 
   <section class="inv" id="invSec">
@@ -322,6 +379,12 @@ let alias={},dismissed=new Set();
 try{const o=JSON.parse(localStorage.getItem(LS)||"{}");alias=o.alias||{};dismissed=new Set(o.dis||[])}catch(e){}
 const saveAlias=(local)=>{try{localStorage.setItem(LS,JSON.stringify({alias,dis:[...dismissed]}))}catch(e){}if(!local)share("alias")};
 const applyAlias=()=>{for(const r of rows)r.p=alias[r.p0]||r.p0};
+
+// Preferencias de vista de este equipo: secciones (s) y tarjetas de cifras (k) ocultas
+const VLS="status-despacho-vista-v1",KTOT="__total";
+let vista={s:[],k:[]};
+try{const o=JSON.parse(localStorage.getItem(VLS)||"{}");vista={s:Array.isArray(o.s)?o.s:[],k:Array.isArray(o.k)?o.k:[]}}catch(e){}
+const saveVista=()=>{try{localStorage.setItem(VLS,JSON.stringify(vista))}catch(e){}};
 
 // --- Negocio de origen por placa: asignación manual, guardada en este navegador ---
 const NLS="status-despacho-negocio-v1";
@@ -441,8 +504,8 @@ function render(){
   $("sub").textContent=tot?`${U?U+": ":""}${nf.format(pro)} en ${S_PRO.toLowerCase()} y ${nf.format(pen)} en ${S_PEN.toLowerCase()}${pv?`; ${nf.format(pv)} en gestión post venta (cuarentena TMS)`:""}${ni?`; ${nf.format(ni)} inventariados`:""}.${tmsFiles.length?" Status cruzado con TMS.":" Solo status Zeus: carga el TMS para cruzarlo."}`:"Cambia los filtros o carga otro reporte.";
   renderCruce(list);
   // kpis
-  $("kpis").innerHTML=`<div class="k"><b>${nf.format(tot)}</b><span>Total envíos</span><small>100 %</small></div>`+
-    sts.map(s=>`<div class="k"><b>${nf.format(by[s])}</b><span><i class="sw" style="background:var(${colOf(s)})"></i>${esc(s)}</span><small>${pct(by[s])} %</small></div>`).join("");
+  $("kpis").innerHTML=`<div class="k${vista.k.includes(KTOT)?" oculto":""}"><b>${nf.format(tot)}</b><span>Total envíos</span><small>100 %</small></div>`+
+    sts.map(s=>`<div class="k${vista.k.includes(s)?" oculto":""}"><b>${nf.format(by[s])}</b><span><i class="sw" style="background:var(${colOf(s)})"></i>${esc(s)}</span><small>${pct(by[s])} %</small></div>`).join("");
   // pivot data
   const N=NEST[d],nested=!!N,bd=nested?N[0]:d;
   const keys=rowKeys(bd,list),M={};
@@ -651,7 +714,27 @@ async function startSync(){
     else if(st==="CHANNEL_ERROR"||st==="TIMED_OUT"||st==="CLOSED")syncShow("off","Conexión en vivo perdida; reintentando…")});
 }
 
+// --- Vista móvil y preferencias de vista de cada equipo (no se comparten) ---
+const FIL={fTurno:"Turno",fNeg:"Negocio",fPlaca:"Placa",fVuelta:"Vuelta",fFlota:"Flota",fTms:"TMS"};
+function filSum(){const a=Object.keys(FIL).filter(id=>$(id).value).map(id=>`${FIL[id]}: ${$(id).value}`);
+  $("fBtn").textContent=a.length?`Filtros (${a.length})`:"Filtros";$("fSum").textContent=a.length?a.join(" · "):"Sin filtros"}
+$("fBtn").addEventListener("click",()=>{const o=$("ctrl").classList.toggle("open");$("fBtn").setAttribute("aria-expanded",String(o));if(o&&$("mbar").getBoundingClientRect().top<=1)$("mbar").scrollIntoView({block:"start"})});
+for(const id of [...Object.keys(FIL)])$(id).addEventListener("change",filSum);
+$("reset").addEventListener("click",filSum);
+const SECS={kpis:"Cifras por status",cruceSec:"Cruce con TMS",barsSec:"Avance (barras)",pvSec:"Tabla dinámica",invSec:"Inventariado"};
+function applyVista(){for(const id in SECS)$(id).classList.toggle("oculto",vista.s.includes(id));
+  $("vSecs").innerHTML=Object.entries(SECS).map(([id,t])=>`<label><input type="checkbox" data-s="${id}"${vista.s.includes(id)?"":" checked"}>${t}</label>`).join("");
+  $("vKpis").innerHTML=[KTOT,...ORDER].map(s=>`<label><input type="checkbox" data-k="${esc(s)}"${vista.k.includes(s)?"":" checked"}>${esc(s===KTOT?"Total envíos":s)}</label>`).join("")}
+const togV=()=>{const h=!$("vista").hidden;$("vista").hidden=h;for(const b of ["vBtn","vBtn2"])$(b).setAttribute("aria-expanded",String(!h));if(!h)$("vista").scrollIntoView({behavior:"smooth",block:"nearest"})};
+$("vBtn").addEventListener("click",togV);$("vBtn2").addEventListener("click",togV);
+$("vClose").addEventListener("click",()=>{$("vista").hidden=true;for(const b of ["vBtn","vBtn2"])$(b).setAttribute("aria-expanded","false")});
+$("vista").addEventListener("change",e=>{const t=e.target,l=t.dataset.s?vista.s:vista.k,v=t.dataset.s||t.dataset.k;
+  if(t.checked){const i=l.indexOf(v);if(i>=0)l.splice(i,1)}else if(!l.includes(v))l.push(v);saveVista();applyVista();render()});
+$("vAll").addEventListener("click",()=>{vista={s:[],k:[]};saveVista();applyVista();render()});
+
+applyVista();
 refresh();
+filSum();
 startSync();
 // Al pasar la medianoche de Lima las placas quedan sin negocio, aunque la página siga abierta
 let diaVisto=limaDia();setInterval(()=>{const d=limaDia();if(d!==diaVisto){diaVisto=d;refresh()}},60000);
