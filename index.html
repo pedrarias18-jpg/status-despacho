@@ -628,11 +628,13 @@ async function startSync(){
   syncShow("","Conectando con el tablero compartido…");
   try{
     const {data,error}=await sb.from("tablero").select("clave,valor");if(error)throw error;
-    const got=new Set();for(const r of data||[]){got.add(r.clave);applyRemote(r.clave,r.valor)}
-    // Primera vez: sube al servidor lo que este navegador ya tenía guardado (negocios, inventario, placas agrupadas)
-    if(!got.has("neg")&&Object.keys(neg).length)share("neg");
-    if(!got.has("inv")&&inv.size)share("inv");
-    if(!got.has("alias")&&(Object.keys(alias).length||dismissed.size))share("alias");
+    // Primera vez: si el servidor aún no tiene negocios, inventario o placas agrupadas, sube lo que este navegador ya tenía guardado
+    const local={neg:Object.keys(neg).length,inv:inv.size,alias:Object.keys(alias).length||dismissed.size},subir=[];
+    const got=new Set();for(const r of data||[]){got.add(r.clave);
+      const vacio=!r.valor||!Object.keys(r.clave==="alias"?(r.valor.alias||{}):r.valor).length;
+      if(vacio&&local[r.clave]){known[r.clave]=r.clave==="alias"?null:{};subir.push(r.clave)}else applyRemote(r.clave,r.valor)}
+    for(const k in local)if(!got.has(k)&&local[k])subir.push(k);
+    for(const k of subir)share(k);
     refresh();
   }catch(e){console.error(e);sb=null;syncShow("off","No se pudo leer el tablero compartido: solo se ve lo de este navegador");refresh();return}
   sb.channel("tablero").on("postgres_changes",{event:"*",schema:"public",table:"tablero"},async p=>{
