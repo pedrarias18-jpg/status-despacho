@@ -151,6 +151,11 @@ textarea:focus-visible,input[type=text]:focus-visible{outline:3px solid var(--re
 .vg input{width:20px;height:20px;accent-color:var(--hd-pink)}
 .oculto,.k.oculto{display:none!important}
 .mbar{display:none}
+.upd{display:flex;flex-wrap:wrap;gap:4px 14px;margin:12px 0 0;font-size:14px}
+.upd[hidden]{display:none}
+.upd span{display:inline-flex;gap:6px;align-items:baseline;padding:3px 10px;background:rgba(255,255,255,.1);border-left:3px solid var(--hd-green)}
+.upd span.viejo{border-left-color:var(--hd-pink)}
+.upd small{color:var(--mut);font-size:13px}
 /* Celular: cifras compactas, filtros plegables en 2 columnas, barra fija arriba, primera columna de la tabla fija */
 @media(max-width:700px){
   .logo{height:30px;margin-bottom:12px}
@@ -190,6 +195,7 @@ textarea:focus-visible,input[type=text]:focus-visible{outline:3px solid var(--re
       <picture><img class="logo" src="img/logo-hdl-blanco.png" alt="Home Delivery Logistics" width="284" height="56"></picture>
       <h1 id="ttl">Status de despacho</h1>
       <p class="sub" id="sub">Carga el reporte Zeus y, si quieres cruzarlo, uno o varios reportes TMS.</p>
+      <p class="upd" id="upd" hidden></p>
     </div>
     <div class="load" id="drop">
       <input type="file" id="file" accept=".xlsx,.xls,.csv" multiple hidden>
@@ -347,7 +353,7 @@ const blank=s=>{const t=String(s??"").trim();return t===""?"(vacío)":t};
 const cls=(m,v)=>{const k=norm(v);return k===""?"(vacío)":(m[k]||SC)};
 const mk=(f,e,p,v,n,c,x,h)=>{const s=cls(SM,e);return {f:blank(f),e:blank(e),p:blank(p),p0:blank(p),v:blank(v),n,c:c||"",x:x||{},s,s0:s,m:NOTMS,mf:"",t:cls(FM,f),h:h??null,u:"",g:"",i:"",iq:false}};
 
-let zeusRaw=[],rows=[],hasCodes=false,sel=null,lastCodes=[],sugs=[],zeusName="",tms=new Map(),tmsFiles=[];
+let zeusRaw=[],rows=[],hasCodes=false,sel=null,lastCodes=[],sugs=[],zeusName="",tms=new Map(),tmsFiles=[],zeusAt="",tmsAt="";
 
 // --- Turnos por flota ---
 const TF=Object.fromEntries(Object.entries(TURNO_FLOTA).map(([k,v])=>[norm(k),String(v||"").trim()]));
@@ -460,7 +466,14 @@ $("sug").addEventListener("click",e=>{
 function setSrc(){
   const z=zeusName?`Zeus: ${zeusName} · ${nf.format(rows.length)} filas`:"Falta el reporte Zeus";
   const t=tmsFiles.length?`TMS: ${tmsFiles.length} archivo${tmsFiles.length>1?"s":""} · ${nf.format(tms.size)} rastreos`:"Sin TMS (solo status Zeus)";
-  $("src").textContent=z+" | "+t;$("clrTms").hidden=!tmsFiles.length}
+  $("src").textContent=z+" | "+t;$("clrTms").hidden=!tmsFiles.length;renderUpd()}
+// Fecha y hora (Lima) de la última carga de cada archivo, compartida con todos; se marca en magenta si pasó más de 1 hora
+const fLimaF=new Intl.DateTimeFormat("es-PE",{timeZone:"America/Lima",weekday:"short",day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit",hourCycle:"h23"});
+const fLima={format:d=>{const o=Object.fromEntries(fLimaF.formatToParts(d).map(x=>[x.type,x.value]));return `${o.weekday.replace(".","")} ${o.day}/${o.month} ${o.hour}:${o.minute}`}};
+const hace=ms=>{const m=Math.max(0,Math.round(ms/60000));if(m<1)return "hace un momento";if(m<60)return `hace ${m} min`;const h=Math.floor(m/60);if(h<48)return `hace ${h} h${m%60?` ${m%60} min`:""}`;return `hace ${Math.floor(h/24)} días`};
+function renderUpd(){const it=[["Zeus",zeusName&&zeusAt],["TMS",tmsFiles.length&&tmsAt]].filter(x=>x[1]);
+  $("upd").hidden=!it.length;
+  $("upd").innerHTML=it.map(([n,at])=>{const d=new Date(at),ms=Date.now()-d;return `<span class="${ms>36e5?"viejo":""}" title="Cargado el ${esc(fLima.format(d))} (hora de Lima)">${n} cargado ${esc(fLima.format(d))} <small>${hace(ms)}</small></span>`}).join("")}
 function refresh(){sel=null;$("det").hidden=true;applyAlias();applyNeg();renderNeg();applyTms();applyTurnos();turnoWarn();setSrc();fillFilters();renderSug();render();renderInv()}
 
 function fillFilters(){
@@ -621,11 +634,11 @@ async function parseFiles(files){
         for(const o of data){const k=String(o[hR]).trim();if(!k)continue;
           const raw=hF?o[hF]:"",ts=raw instanceof Date?raw.getTime():(Date.parse(String(raw).replace(" ","T"))||0),prev=tms.get(k);
           if(!prev||ts>=prev.ts)tms.set(k,{e:blank(o[hS]),f:String(fmtDate(raw)),ts})}
-        tmsFiles.push(file.name);tmsAdded++;continue}
+        tmsFiles.push(file.name);tmsAdded++;tmsAt=new Date().toISOString();continue}
       const hE=find("Estado"),hF=find("Flota"),hP=find("Placa"),hV=find("Vuelta"),hC=find("Codigo Seguimiento"),hT=find("Nombre de Tienda"),hD=find("Fecha Registro");
       if(!hE||!hF)throw new Error("no parece Zeus (Estado, Flota) ni TMS (RASTREO, ESTADO_TMS)");
       zeusRaw=data.map(o=>[o[hF],o[hE],hP?o[hP]:"",hV?o[hV]:"",hC?String(o[hC]).trim():"",hT?String(o[hT]):"",hD?String(fmtDate(o[hD])):"",hD?minOfDay(o[hD]):null]);
-      rows=rowsFromRaw(zeusRaw);hasCodes=!!hC;zeusName=file.name;zeusDone=true;
+      rows=rowsFromRaw(zeusRaw);hasCodes=!!hC;zeusName=file.name;zeusDone=true;zeusAt=new Date().toISOString();
     }catch(e){errs.push(`${file.name}: ${e.message}`)}
   }
   refresh();
@@ -636,7 +649,7 @@ async function parseFiles(files){
 $("pick").addEventListener("click",()=>$("file").click());
 $("pick2").addEventListener("click",()=>$("file").click());
 $("file").addEventListener("change",e=>{parseFiles(e.target.files);e.target.value=""});
-$("clrTms").addEventListener("click",()=>{tms=new Map();tmsFiles=[];$("fTms").value="";refresh();share("tms")});
+$("clrTms").addEventListener("click",()=>{tms=new Map();tmsFiles=[];tmsAt="";$("fTms").value="";refresh();share("tms")});
 const dz=document.body;
 dz.addEventListener("dragover",e=>{e.preventDefault();$("drop").classList.add("drop")});
 dz.addEventListener("dragleave",e=>{if(!e.relatedTarget)$("drop").classList.remove("drop")});
@@ -661,8 +674,8 @@ const hm=d=>{const p=n=>String(n).padStart(2,"0");return `${p(d.getHours())}:${p
 function syncShow(st,txt){const e=$("sync");e.hidden=false;e.className="sync "+st;$("syncTxt").textContent=txt}
 const invObj=()=>Object.fromEntries([...inv].map(([c,v])=>[c,{mo:v.mo,f:v.f}]));
 const snap={
-  zeus:()=>({name:zeusName,codes:hasCodes,raw:zeusRaw}),
-  tms:()=>({files:tmsFiles,m:[...tms].map(([k,v])=>[k,v.e,v.f,v.ts])}),
+  zeus:()=>({name:zeusName,codes:hasCodes,raw:zeusRaw,at:zeusAt}),
+  tms:()=>({files:tmsFiles,at:tmsAt,m:[...tms].map(([k,v])=>[k,v.e,v.f,v.ts])}),
   alias:()=>({alias,dis:[...dismissed]}),
   neg:()=>({...neg}),
   inv:invObj};
@@ -680,33 +693,33 @@ async function share(k){
     if(r.error)throw r.error;
     known[k]=JSON.parse(JSON.stringify(v));syncAt=hm(new Date());syncShow("on",`En vivo · guardado ${syncAt}`)}
   catch(e){console.error(e);syncShow("off","No se pudo compartir el último cambio; revisa tu conexión")}}
-function applyRemote(k,v){
+function applyRemote(k,v,act){
   if(!v)return;known[k]=JSON.parse(JSON.stringify(v));
-  if(k==="zeus"){zeusRaw=v.raw||[];rows=rowsFromRaw(zeusRaw);hasCodes=!!v.codes;zeusName=v.name||""}
-  else if(k==="tms"){tms=new Map((v.m||[]).map(a=>[a[0],{e:a[1],f:a[2],ts:a[3]}]));tmsFiles=v.files||[]}
+  if(k==="zeus"){zeusRaw=v.raw||[];rows=rowsFromRaw(zeusRaw);hasCodes=!!v.codes;zeusName=v.name||"";zeusAt=v.at||act||""}
+  else if(k==="tms"){tms=new Map((v.m||[]).map(a=>[a[0],{e:a[1],f:a[2],ts:a[3]}]));tmsFiles=v.files||[];tmsAt=tmsFiles.length?(v.at||act||""):""}
   else if(k==="alias"){alias=v.alias||{};dismissed=new Set(v.dis||[]);saveAlias(true)}
   else if(k==="neg"){neg={...v};saveNeg(true)}
   else if(k==="inv"){inv=new Map(Object.entries(v).map(([c,x])=>[c,{mo:String(x.mo||""),f:String(x.f||"")}]));saveInv(true)}}
-async function fetchKey(k){const {data,error}=await sb.from("tablero").select("valor").eq("clave",k).maybeSingle();if(error)throw error;return data&&data.valor}
+async function fetchKey(k){const {data,error}=await sb.from("tablero").select("valor,actualizado").eq("clave",k).maybeSingle();if(error)throw error;return data}
 async function startSync(){
   if(!SB_URL||!SB_KEY)return;
   if(!window.supabase){syncShow("off","Sin conexión al tablero compartido: solo se ve lo de este navegador");return}
   sb=window.supabase.createClient(SB_URL,SB_KEY);
   syncShow("","Conectando con el tablero compartido…");
   try{
-    const {data,error}=await sb.from("tablero").select("clave,valor");if(error)throw error;
+    const {data,error}=await sb.from("tablero").select("clave,valor,actualizado");if(error)throw error;
     // Primera vez: si el servidor aún no tiene negocios, inventario o placas agrupadas, sube lo que este navegador ya tenía guardado
     const local={inv:inv.size,alias:Object.keys(alias).length||dismissed.size},subir=[];
     const got=new Set();for(const r of data||[]){got.add(r.clave);
       const vacio=!r.valor||!Object.keys(r.clave==="alias"?(r.valor.alias||{}):r.valor).length;
-      if(vacio&&local[r.clave]){known[r.clave]=r.clave==="alias"?null:{};subir.push(r.clave)}else applyRemote(r.clave,r.valor)}
+      if(vacio&&local[r.clave]){known[r.clave]=r.clave==="alias"?null:{};subir.push(r.clave)}else applyRemote(r.clave,r.valor,r.actualizado)}
     for(const k in local)if(!got.has(k)&&local[k])subir.push(k);
     for(const k of subir)share(k);
     refresh();
   }catch(e){console.error(e);sb=null;syncShow("off","No se pudo leer el tablero compartido: solo se ve lo de este navegador");refresh();return}
   sb.channel("tablero").on("postgres_changes",{event:"*",schema:"public",table:"tablero"},async p=>{
     const k=(p.new&&p.new.clave)||(p.old&&p.old.clave);if(!k||(p.new&&p.new.por===CID))return;
-    try{applyRemote(k,await fetchKey(k));refresh();syncAt=hm(new Date());
+    try{const d=await fetchKey(k);if(d)applyRemote(k,d.valor,d.actualizado);refresh();syncAt=hm(new Date());
       syncShow("on",`En vivo · ${k==="zeus"?"otro usuario cargó un Zeus nuevo":k==="tms"?"otro usuario actualizó el TMS":"otro usuario hizo cambios"} (${syncAt})`)}
     catch(e){console.error(e)}
   }).subscribe(st=>{
@@ -737,7 +750,7 @@ refresh();
 filSum();
 startSync();
 // Al pasar la medianoche de Lima las placas quedan sin negocio, aunque la página siga abierta
-let diaVisto=limaDia();setInterval(()=>{const d=limaDia();if(d!==diaVisto){diaVisto=d;refresh()}},60000);
+let diaVisto=limaDia();setInterval(()=>{renderUpd();const d=limaDia();if(d!==diaVisto){diaVisto=d;refresh()}},60000);
 }
 </script>
 </body>
