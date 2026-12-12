@@ -39,6 +39,10 @@ h1 em{font-style:normal;color:var(--red)}
 .btn:hover{background:var(--red);border-color:var(--red);color:#fff}
 .btn:focus-visible,select:focus-visible,.cell:focus-visible{outline:3px solid var(--red);outline-offset:2px}
 .src{font-size:13px;color:var(--mut);text-align:right}
+.sync{font-size:12px;color:var(--mut);text-align:right}
+.sync[hidden]{display:none}
+.sync .dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--mut);margin-right:6px;vertical-align:middle}
+.sync.on .dot{background:#87D205}.sync.off .dot{background:#F11062}
 .drop{border:2px dashed var(--red);background:color-mix(in srgb,var(--red) 8%,transparent)}
 .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(9.5em,1fr));border-top:2px solid var(--ink);margin-top:22px}
 .k{padding:12px 14px 4px 0;border-right:1px solid var(--rule)}
@@ -133,7 +137,7 @@ textarea:focus-visible,input[type=text]:focus-visible{outline:3px solid var(--re
 .neg th:first-child,.neg td:first-child{min-width:0;width:2.5em}
 .logo{display:block;height:40px;width:auto;margin-bottom:18px}
 .chip{display:inline-block;font-size:13px;padding:1px 8px;border:1px solid var(--rule);margin-left:6px}
-@media(max-width:700px){.invg{grid-template-columns:minmax(0,1fr)}.cruce{grid-template-columns:minmax(0,1fr)}.top{grid-template-columns:minmax(0,1fr)}.load{align-items:stretch}.src{text-align:left}.ctrl .acts{margin-left:0}.br{grid-template-columns:6.5em minmax(0,1fr) 4.2em;gap:8px}}
+@media(max-width:700px){.invg{grid-template-columns:minmax(0,1fr)}.cruce{grid-template-columns:minmax(0,1fr)}.top{grid-template-columns:minmax(0,1fr)}.load{align-items:stretch}.src,.sync{text-align:left}.ctrl .acts{margin-left:0}.br{grid-template-columns:6.5em minmax(0,1fr) 4.2em;gap:8px}}
 @media(max-width:600px){table{font-size:13px}th,td{padding:6px 4px}th{min-width:4.6em}select{min-width:8em}}
 @media(prefers-reduced-motion:reduce){.st i{transition:none}}
 </style>
@@ -150,6 +154,7 @@ textarea:focus-visible,input[type=text]:focus-visible{outline:3px solid var(--re
       <input type="file" id="file" accept=".xlsx,.xls,.csv" multiple hidden>
       <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end"><button class="btn" id="pick" type="button">Cargar archivos</button><button class="btn ghost" id="clrTms" type="button" hidden>Quitar TMS</button></div>
       <div class="src" id="src">Cargando…</div>
+      <div class="sync" id="sync" role="status" hidden><span class="dot"></span><span id="syncTxt"></span></div>
     </div>
   </div>
   <div class="kpis" id="kpis"></div>
@@ -181,7 +186,7 @@ textarea:focus-visible,input[type=text]:focus-visible{outline:3px solid var(--re
   </div>
   <section class="neg" id="negSec" hidden>
     <div class="dh"><h3>Negocio de origen por placa</h3><button class="btn ghost" id="negClose" type="button">Cerrar</button></div>
-    <p>Elige el negocio de cada placa. La asignación se guarda en este navegador y se aplica a los próximos reportes con la misma placa. Para asignar varias a la vez, márcalas y usa «Aplicar a marcadas».</p>
+    <p>Elige el negocio de cada placa. La asignación se comparte con todos y vale solo por el día: a la medianoche (hora de Lima) todas las placas quedan sin negocio. Para asignar varias a la vez, márcalas y usa «Aplicar a marcadas».</p>
     <div class="row" style="margin-bottom:12px">
       <label for="negBulk" style="display:flex;gap:8px;align-items:center;font-size:14px">Negocio<select id="negBulk"></select></label>
       <button class="btn" id="negApply" type="button" disabled>Aplicar a marcadas</button>
@@ -238,6 +243,7 @@ textarea:focus-visible,input[type=text]:focus-visible{outline:3px solid var(--re
 </div></main>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 {
 const SM={"ADICIONAL":"Listo para despacho","APROBADO":"Listo para despacho","ASIGNADO A FLOTA":"Recepción","DESPACHADO":"Despachado","ETIQUETADO":"Etiquetado","RECHAZADO":"En gestión de devolución","RETIRADO":"Retirado de despacho","ANCLADO":"Anclaje"};
@@ -284,7 +290,7 @@ const blank=s=>{const t=String(s??"").trim();return t===""?"(vacío)":t};
 const cls=(m,v)=>{const k=norm(v);return k===""?"(vacío)":(m[k]||SC)};
 const mk=(f,e,p,v,n,c,x,h)=>{const s=cls(SM,e);return {f:blank(f),e:blank(e),p:blank(p),p0:blank(p),v:blank(v),n,c:c||"",x:x||{},s,s0:s,m:NOTMS,mf:"",t:cls(FM,f),h:h??null,u:"",g:"",i:"",iq:false}};
 
-let rows=[],hasCodes=false,sel=null,lastCodes=[],sugs=[],zeusName="",tms=new Map(),tmsFiles=[];
+let zeusRaw=[],rows=[],hasCodes=false,sel=null,lastCodes=[],sugs=[],zeusName="",tms=new Map(),tmsFiles=[];
 
 // --- Turnos por flota ---
 const TF=Object.fromEntries(Object.entries(TURNO_FLOTA).map(([k,v])=>[norm(k),String(v||"").trim()]));
@@ -314,17 +320,21 @@ const pkey=s=>norm(s).replace(/[^A-Z0-9]/g,"").replace(/[OQDILSBZG]/g,c=>CONF[c]
 const LS="status-despacho-placas-v1";
 let alias={},dismissed=new Set();
 try{const o=JSON.parse(localStorage.getItem(LS)||"{}");alias=o.alias||{};dismissed=new Set(o.dis||[])}catch(e){}
-const saveAlias=()=>{try{localStorage.setItem(LS,JSON.stringify({alias,dis:[...dismissed]}))}catch(e){}};
+const saveAlias=(local)=>{try{localStorage.setItem(LS,JSON.stringify({alias,dis:[...dismissed]}))}catch(e){}if(!local)share("alias")};
 const applyAlias=()=>{for(const r of rows)r.p=alias[r.p0]||r.p0};
 
 // --- Negocio de origen por placa: asignación manual, guardada en este navegador ---
 const NLS="status-despacho-negocio-v1";
 let neg={};
 try{neg=JSON.parse(localStorage.getItem(NLS)||"{}")||{}}catch(e){}
-const saveNeg=()=>{try{localStorage.setItem(NLS,JSON.stringify(neg))}catch(e){}};
-const applyNeg=()=>{for(const r of rows)r.g=neg[r.p]||NONEG};
+const saveNeg=(local)=>{try{localStorage.setItem(NLS,JSON.stringify(neg))}catch(e){}if(!local)share("neg")};
+// Las asignaciones valen solo por el día (hora de Lima): neg._dia guarda la fecha; si no es hoy, todo queda sin asignar
+const limaDia=()=>new Intl.DateTimeFormat("en-CA",{timeZone:"America/Lima"}).format(new Date());
+const negHoy=()=>{if(neg._dia!==limaDia())neg={}};
+const negN=()=>Object.keys(neg).filter(k=>k!=="_dia").length;
+const applyNeg=()=>{negHoy();for(const r of rows)r.g=(r.p!=="_dia"&&neg[r.p])||NONEG};
 const negOpts=v=>`<option value="">${NONEG}</option>`+NEGOCIOS.map(n=>`<option value="${esc(n)}"${n===v?" selected":""}>${esc(n)}</option>`).join("");
-function renderNeg(){
+function renderNeg(){negHoy();
   if($("negSec").hidden)return;
   const cnt={};for(const r of rows)if(r.p!=="(vacío)")cnt[r.p]=(cnt[r.p]||0)+r.n;
   const ps=Object.keys(cnt).sort((a,b)=>(!!neg[a])-(!!neg[b])||a.localeCompare(b));
@@ -332,24 +342,24 @@ function renderNeg(){
   $("negTab").innerHTML=ps.length?`<thead><tr><th><input type="checkbox" id="negAll" aria-label="Marcar todas"></th><th>Placa</th><th>Envíos</th><th>Negocio</th></tr></thead><tbody>`+
     ps.map(p=>`<tr><td><input type="checkbox" data-p="${esc(p)}" aria-label="Marcar ${esc(p)}"></td><td>${esc(p)}</td><td>${nf.format(cnt[p])}</td><td><select data-p="${esc(p)}" aria-label="Negocio de ${esc(p)}">${negOpts(neg[p]||"")}</select></td></tr>`).join("")+"</tbody>"
     :`<tbody><tr><td style="color:var(--mut)">Carga el reporte Zeus para ver sus placas.</td></tr></tbody>`;
-  const nc=$("negClear");nc.disabled=!Object.keys(neg).length;nc.dataset.sure="";nc.textContent="Desasignar todas";
+  const nc=$("negClear");nc.disabled=!negN();nc.dataset.sure="";nc.textContent="Desasignar todas";
   $("negCnt").textContent=ps.length?`${nf.format(ps.length)} placas · ${nf.format(sin)} sin negocio`:"";
   negMarked();
 }
 const negMarked=()=>{const n=$("negTab").querySelectorAll("tbody input:checked").length;$("negApply").disabled=!n;$("negApply").textContent=n?`Aplicar a ${n} marcada${n>1?"s":""}`:"Aplicar a marcadas"};
-function negChanged(){saveNeg();applyNeg();fillFilters();render();renderNeg()}
+function negChanged(){if(negN())neg._dia=limaDia();else neg={};saveNeg();applyNeg();fillFilters();render();renderNeg()}
 $("negBulk").innerHTML=negOpts(NEGOCIOS[0]);
 $("negBtn").addEventListener("click",()=>{const h=!$("negSec").hidden;$("negSec").hidden=h;$("negBtn").setAttribute("aria-expanded",String(!h));if(!h){renderNeg();$("negSec").scrollIntoView({behavior:"smooth",block:"nearest"})}});
 $("negClose").addEventListener("click",()=>{$("negSec").hidden=true;$("negBtn").setAttribute("aria-expanded","false");$("negBtn").focus()});
 $("negTab").addEventListener("change",e=>{const t=e.target;
   if(t.id==="negAll"){for(const c of $("negTab").querySelectorAll("tbody input[type=checkbox]"))c.checked=t.checked;negMarked();return}
   if(t.type==="checkbox"){negMarked();return}
-  if(t.tagName==="SELECT"){const p=t.dataset.p;if(t.value)neg[p]=t.value;else delete neg[p];negChanged()}});
+  if(t.tagName==="SELECT"){negHoy();const p=t.dataset.p;if(t.value)neg[p]=t.value;else delete neg[p];negChanged()}});
 $("negClear").addEventListener("click",()=>{const b=$("negClear");
-  if(!Object.keys(neg).length)return;
+  if(!negN())return;
   if(b.dataset.sure!=="1"){b.dataset.sure="1";b.textContent="¿Desasignar todas las placas?";return}
   b.dataset.sure="";b.textContent="Desasignar todas";neg={};negChanged()});
-$("negApply").addEventListener("click",()=>{const v=$("negBulk").value;
+$("negApply").addEventListener("click",()=>{const v=$("negBulk").value;negHoy();
   for(const c of $("negTab").querySelectorAll("tbody input:checked")){if(v)neg[c.dataset.p]=v;else delete neg[c.dataset.p]}
   negChanged()});
 
@@ -485,7 +495,7 @@ function fmtDate(v){if(v instanceof Date&&!isNaN(v)){const p=n=>String(n).padSta
 const ILS="status-despacho-inventario-v1";
 let inv=new Map();
 try{for(const x of JSON.parse(localStorage.getItem(ILS)||"[]"))if(x&&x.c)inv.set(String(x.c),{mo:String(x.mo||""),f:String(x.f||"")})}catch(e){}
-const saveInv=()=>{try{localStorage.setItem(ILS,JSON.stringify([...inv].map(([c,v])=>({c,...v}))))}catch(e){}};
+const saveInv=(local)=>{try{localStorage.setItem(ILS,JSON.stringify([...inv].map(([c,v])=>({c,...v}))))}catch(e){}if(!local)share("inv")};
 const parseCodes=t=>[...new Set(String(t||"").split(/[\s,;]+/).map(x=>x.trim().replace(/^"|"$/g,"")).filter(x=>/^[A-Za-z0-9-]{4,}$/.test(x)))];
 const nowTxt=()=>{const d=new Date(),p=n=>String(n).padStart(2,"0");return `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`};
 const invMsg=h=>{$("invRes").hidden=false;$("invRes").innerHTML=h};
@@ -499,7 +509,7 @@ function renderInv(){
     `</tbody><tfoot><tr><td>Total</td><td>${nf.format(inv.size)}</td><td>${rows.length?nf.format(ks.reduce((a,k)=>a+by[k].inZ,0)):"—"}</td><td></td><td></td></tr></tfoot>`
     :`<tbody><tr><td style="white-space:normal;color:var(--mut);text-align:left">Aún no hay registros inventariados.</td></tr></tbody>`;
   const q=rows.filter(r=>r.iq).length;
-  $("invNote").textContent=(q?`${nf.format(q)} inventariados están en Cuarentena en TMS y se mantienen como «${PV}». `:"")+"La lista se guarda en este navegador. Usa «Descargar CSV» e «Importar CSV» para pasarla a otro equipo.";
+  $("invNote").textContent=(q?`${nf.format(q)} inventariados están en Cuarentena en TMS y se mantienen como «${PV}». `:"")+(sb?"La lista se comparte en tiempo real con todos los que abren el tablero.":"La lista se guarda en este navegador. Usa «Descargar CSV» e «Importar CSV» para pasarla a otro equipo.");
   $("invExp").disabled=$("invCopy").disabled=!inv.size;
 }
 const invCsv=()=>"codigo_seguimiento,motivo,fecha_registro\n"+[...inv].map(([c,v])=>[c,v.mo,v.f].map(x=>`"${String(x).replace(/"/g,'""')}"`).join(",")).join("\n");
@@ -527,6 +537,7 @@ $("invFile").addEventListener("change",async e=>{const f=e.target.files[0];e.tar
   for(const ln of lines.slice(/codigo/i.test(lines[0]||"")?1:0)){const p=ln.split(/[,;\t]/).map(x=>x.trim().replace(/^"|"$/g,""));if(p[0]&&p[1]){inv.set(p[0],{mo:p[1],f:p[2]||nowTxt()});n++}}
   saveInv();refresh();invMsg(`Importados ${nf.format(n)} registros de ${esc(f.name)}.`)});
 
+const rowsFromRaw=raw=>raw.map(a=>mk(a[0],a[1],a[2],a[3],1,a[4],{"Nombre de Tienda":a[5],"Fecha Registro":a[6]},a[7]));
 const readBuf=f=>new Promise((ok,ko)=>{const rd=new FileReader();rd.onload=()=>ok(rd.result);rd.onerror=()=>ko(new Error("No se pudo leer "+f.name));rd.readAsArrayBuffer(f)});
 
 async function parseFiles(files){
@@ -550,18 +561,19 @@ async function parseFiles(files){
         tmsFiles.push(file.name);tmsAdded++;continue}
       const hE=find("Estado"),hF=find("Flota"),hP=find("Placa"),hV=find("Vuelta"),hC=find("Codigo Seguimiento"),hT=find("Nombre de Tienda"),hD=find("Fecha Registro");
       if(!hE||!hF)throw new Error("no parece Zeus (Estado, Flota) ni TMS (RASTREO, ESTADO_TMS)");
-      rows=data.map(o=>mk(o[hF],o[hE],hP?o[hP]:"",hV?o[hV]:"",1,hC?String(o[hC]).trim():"",{"Nombre de Tienda":hT?o[hT]:"","Fecha Registro":hD?fmtDate(o[hD]):""},hD?minOfDay(o[hD]):null));
-      hasCodes=!!hC;zeusName=file.name;zeusDone=true;
+      zeusRaw=data.map(o=>[o[hF],o[hE],hP?o[hP]:"",hV?o[hV]:"",hC?String(o[hC]).trim():"",hT?String(o[hT]):"",hD?String(fmtDate(o[hD])):"",hD?minOfDay(o[hD]):null]);
+      rows=rowsFromRaw(zeusRaw);hasCodes=!!hC;zeusName=file.name;zeusDone=true;
     }catch(e){errs.push(`${file.name}: ${e.message}`)}
   }
   refresh();
+  if(zeusDone)share("zeus");if(tmsAdded)share("tms");
   if(errs.length)$("src").innerHTML=esc($("src").textContent)+`<br><span class="err">${esc(errs.join(" · "))}</span>`;
 }
 
 $("pick").addEventListener("click",()=>$("file").click());
 $("pick2").addEventListener("click",()=>$("file").click());
 $("file").addEventListener("change",e=>{parseFiles(e.target.files);e.target.value=""});
-$("clrTms").addEventListener("click",()=>{tms=new Map();tmsFiles=[];$("fTms").value="";refresh()});
+$("clrTms").addEventListener("click",()=>{tms=new Map();tmsFiles=[];$("fTms").value="";refresh();share("tms")});
 const dz=document.body;
 dz.addEventListener("dragover",e=>{e.preventDefault();$("drop").classList.add("drop")});
 dz.addEventListener("dragleave",e=>{if(!e.relatedTarget)$("drop").classList.remove("drop")});
@@ -576,7 +588,73 @@ const copy=async(txt,btn,ok)=>{try{await navigator.clipboard.writeText(txt);$("m
 $("copy").addEventListener("click",()=>copy($("pv").dataset.tsv,null,"Tabla copiada: pégala en Excel."));
 $("dcopy").addEventListener("click",()=>copy(lastCodes.join("\n"),null,`${nf.format(lastCodes.length)} códigos copiados.`));
 
+// --- Datos compartidos en tiempo real (Supabase) ---
+// Lo que carga o asigna cualquier usuario se guarda en la tabla «tablero» y llega al instante a todos los que tienen la web abierta.
+// Si SB_URL o SB_KEY están vacíos, el tablero funciona como antes: solo en este navegador.
+const SB_URL="https://vdrwyfeysaoqqwymlahd.supabase.co",SB_KEY="sb_publishable_9yl5iOxXMba_2RsRq08AXA_ioW3RGgM";
+const CID=Math.random().toString(36).slice(2)+Date.now().toString(36);
+let sb=null,known={},syncAt="";
+const hm=d=>{const p=n=>String(n).padStart(2,"0");return `${p(d.getHours())}:${p(d.getMinutes())}`};
+function syncShow(st,txt){const e=$("sync");e.hidden=false;e.className="sync "+st;$("syncTxt").textContent=txt}
+const invObj=()=>Object.fromEntries([...inv].map(([c,v])=>[c,{mo:v.mo,f:v.f}]));
+const snap={
+  zeus:()=>({name:zeusName,codes:hasCodes,raw:zeusRaw}),
+  tms:()=>({files:tmsFiles,m:[...tms].map(([k,v])=>[k,v.e,v.f,v.ts])}),
+  alias:()=>({alias,dis:[...dismissed]}),
+  neg:()=>({...neg}),
+  inv:invObj};
+// neg e inv se envían como cambios (agregar/quitar placas o códigos) para no pisar lo que otro usuario asignó a la vez
+const PATCH=new Set(["neg","inv"]);
+async function share(k){
+  if(!sb)return;const v=snap[k]();let r;
+  try{
+    if(PATCH.has(k)&&known[k]){const old=known[k],set={},quitar=[];
+      for(const x in v)if(JSON.stringify(v[x])!==JSON.stringify(old[x]))set[x]=v[x];
+      for(const x in old)if(!(x in v))quitar.push(x);
+      if(!quitar.length&&!Object.keys(set).length)return;
+      r=await sb.rpc("parchar",{p_clave:k,p_set:set,p_quitar:quitar,p_por:CID})}
+    else r=await sb.from("tablero").upsert({clave:k,valor:v,por:CID,actualizado:new Date().toISOString()});
+    if(r.error)throw r.error;
+    known[k]=JSON.parse(JSON.stringify(v));syncAt=hm(new Date());syncShow("on",`En vivo · guardado ${syncAt}`)}
+  catch(e){console.error(e);syncShow("off","No se pudo compartir el último cambio; revisa tu conexión")}}
+function applyRemote(k,v){
+  if(!v)return;known[k]=JSON.parse(JSON.stringify(v));
+  if(k==="zeus"){zeusRaw=v.raw||[];rows=rowsFromRaw(zeusRaw);hasCodes=!!v.codes;zeusName=v.name||""}
+  else if(k==="tms"){tms=new Map((v.m||[]).map(a=>[a[0],{e:a[1],f:a[2],ts:a[3]}]));tmsFiles=v.files||[]}
+  else if(k==="alias"){alias=v.alias||{};dismissed=new Set(v.dis||[]);saveAlias(true)}
+  else if(k==="neg"){neg={...v};saveNeg(true)}
+  else if(k==="inv"){inv=new Map(Object.entries(v).map(([c,x])=>[c,{mo:String(x.mo||""),f:String(x.f||"")}]));saveInv(true)}}
+async function fetchKey(k){const {data,error}=await sb.from("tablero").select("valor").eq("clave",k).maybeSingle();if(error)throw error;return data&&data.valor}
+async function startSync(){
+  if(!SB_URL||!SB_KEY)return;
+  if(!window.supabase){syncShow("off","Sin conexión al tablero compartido: solo se ve lo de este navegador");return}
+  sb=window.supabase.createClient(SB_URL,SB_KEY);
+  syncShow("","Conectando con el tablero compartido…");
+  try{
+    const {data,error}=await sb.from("tablero").select("clave,valor");if(error)throw error;
+    // Primera vez: si el servidor aún no tiene negocios, inventario o placas agrupadas, sube lo que este navegador ya tenía guardado
+    const local={inv:inv.size,alias:Object.keys(alias).length||dismissed.size},subir=[];
+    const got=new Set();for(const r of data||[]){got.add(r.clave);
+      const vacio=!r.valor||!Object.keys(r.clave==="alias"?(r.valor.alias||{}):r.valor).length;
+      if(vacio&&local[r.clave]){known[r.clave]=r.clave==="alias"?null:{};subir.push(r.clave)}else applyRemote(r.clave,r.valor)}
+    for(const k in local)if(!got.has(k)&&local[k])subir.push(k);
+    for(const k of subir)share(k);
+    refresh();
+  }catch(e){console.error(e);sb=null;syncShow("off","No se pudo leer el tablero compartido: solo se ve lo de este navegador");refresh();return}
+  sb.channel("tablero").on("postgres_changes",{event:"*",schema:"public",table:"tablero"},async p=>{
+    const k=(p.new&&p.new.clave)||(p.old&&p.old.clave);if(!k||(p.new&&p.new.por===CID))return;
+    try{applyRemote(k,await fetchKey(k));refresh();syncAt=hm(new Date());
+      syncShow("on",`En vivo · ${k==="zeus"?"otro usuario cargó un Zeus nuevo":k==="tms"?"otro usuario actualizó el TMS":"otro usuario hizo cambios"} (${syncAt})`)}
+    catch(e){console.error(e)}
+  }).subscribe(st=>{
+    if(st==="SUBSCRIBED")syncShow("on",`En vivo${syncAt?` · actualizado ${syncAt}`:""}: todos ven los mismos datos`);
+    else if(st==="CHANNEL_ERROR"||st==="TIMED_OUT"||st==="CLOSED")syncShow("off","Conexión en vivo perdida; reintentando…")});
+}
+
 refresh();
+startSync();
+// Al pasar la medianoche de Lima las placas quedan sin negocio, aunque la página siga abierta
+let diaVisto=limaDia();setInterval(()=>{const d=limaDia();if(d!==diaVisto){diaVisto=d;refresh()}},60000);
 }
 </script>
 </body>
