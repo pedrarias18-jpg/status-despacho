@@ -587,7 +587,7 @@ $("dcopy").addEventListener("click",()=>copy(lastCodes.join("\n"),null,`${nf.for
 // --- Datos compartidos en tiempo real (Supabase) ---
 // Lo que carga o asigna cualquier usuario se guarda en la tabla «tablero» y llega al instante a todos los que tienen la web abierta.
 // Si SB_URL o SB_KEY están vacíos, el tablero funciona como antes: solo en este navegador.
-const SB_URL="",SB_KEY="";
+const SB_URL="https://vdrwyfeysaoqqwymlahd.supabase.co",SB_KEY="sb_publishable_9yl5iOxXMba_2RsRq08AXA_ioW3RGgM";
 const CID=Math.random().toString(36).slice(2)+Date.now().toString(36);
 let sb=null,known={},syncAt="";
 const hm=d=>{const p=n=>String(n).padStart(2,"0");return `${p(d.getHours())}:${p(d.getMinutes())}`};
