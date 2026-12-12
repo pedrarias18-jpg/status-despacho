@@ -186,7 +186,7 @@ textarea:focus-visible,input[type=text]:focus-visible{outline:3px solid var(--re
   </div>
   <section class="neg" id="negSec" hidden>
     <div class="dh"><h3>Negocio de origen por placa</h3><button class="btn ghost" id="negClose" type="button">Cerrar</button></div>
-    <p>Elige el negocio de cada placa. La asignación se guarda en este navegador y se aplica a los próximos reportes con la misma placa. Para asignar varias a la vez, márcalas y usa «Aplicar a marcadas».</p>
+    <p>Elige el negocio de cada placa. La asignación se comparte con todos y vale solo por el día: a la medianoche (hora de Lima) todas las placas quedan sin negocio. Para asignar varias a la vez, márcalas y usa «Aplicar a marcadas».</p>
     <div class="row" style="margin-bottom:12px">
       <label for="negBulk" style="display:flex;gap:8px;align-items:center;font-size:14px">Negocio<select id="negBulk"></select></label>
       <button class="btn" id="negApply" type="button" disabled>Aplicar a marcadas</button>
@@ -328,9 +328,13 @@ const NLS="status-despacho-negocio-v1";
 let neg={};
 try{neg=JSON.parse(localStorage.getItem(NLS)||"{}")||{}}catch(e){}
 const saveNeg=(local)=>{try{localStorage.setItem(NLS,JSON.stringify(neg))}catch(e){}if(!local)share("neg")};
-const applyNeg=()=>{for(const r of rows)r.g=neg[r.p]||NONEG};
+// Las asignaciones valen solo por el día (hora de Lima): neg._dia guarda la fecha; si no es hoy, todo queda sin asignar
+const limaDia=()=>new Intl.DateTimeFormat("en-CA",{timeZone:"America/Lima"}).format(new Date());
+const negHoy=()=>{if(neg._dia!==limaDia())neg={}};
+const negN=()=>Object.keys(neg).filter(k=>k!=="_dia").length;
+const applyNeg=()=>{negHoy();for(const r of rows)r.g=(r.p!=="_dia"&&neg[r.p])||NONEG};
 const negOpts=v=>`<option value="">${NONEG}</option>`+NEGOCIOS.map(n=>`<option value="${esc(n)}"${n===v?" selected":""}>${esc(n)}</option>`).join("");
-function renderNeg(){
+function renderNeg(){negHoy();
   if($("negSec").hidden)return;
   const cnt={};for(const r of rows)if(r.p!=="(vacío)")cnt[r.p]=(cnt[r.p]||0)+r.n;
   const ps=Object.keys(cnt).sort((a,b)=>(!!neg[a])-(!!neg[b])||a.localeCompare(b));
@@ -338,24 +342,24 @@ function renderNeg(){
   $("negTab").innerHTML=ps.length?`<thead><tr><th><input type="checkbox" id="negAll" aria-label="Marcar todas"></th><th>Placa</th><th>Envíos</th><th>Negocio</th></tr></thead><tbody>`+
     ps.map(p=>`<tr><td><input type="checkbox" data-p="${esc(p)}" aria-label="Marcar ${esc(p)}"></td><td>${esc(p)}</td><td>${nf.format(cnt[p])}</td><td><select data-p="${esc(p)}" aria-label="Negocio de ${esc(p)}">${negOpts(neg[p]||"")}</select></td></tr>`).join("")+"</tbody>"
     :`<tbody><tr><td style="color:var(--mut)">Carga el reporte Zeus para ver sus placas.</td></tr></tbody>`;
-  const nc=$("negClear");nc.disabled=!Object.keys(neg).length;nc.dataset.sure="";nc.textContent="Desasignar todas";
+  const nc=$("negClear");nc.disabled=!negN();nc.dataset.sure="";nc.textContent="Desasignar todas";
   $("negCnt").textContent=ps.length?`${nf.format(ps.length)} placas · ${nf.format(sin)} sin negocio`:"";
   negMarked();
 }
 const negMarked=()=>{const n=$("negTab").querySelectorAll("tbody input:checked").length;$("negApply").disabled=!n;$("negApply").textContent=n?`Aplicar a ${n} marcada${n>1?"s":""}`:"Aplicar a marcadas"};
-function negChanged(){saveNeg();applyNeg();fillFilters();render();renderNeg()}
+function negChanged(){if(negN())neg._dia=limaDia();else neg={};saveNeg();applyNeg();fillFilters();render();renderNeg()}
 $("negBulk").innerHTML=negOpts(NEGOCIOS[0]);
 $("negBtn").addEventListener("click",()=>{const h=!$("negSec").hidden;$("negSec").hidden=h;$("negBtn").setAttribute("aria-expanded",String(!h));if(!h){renderNeg();$("negSec").scrollIntoView({behavior:"smooth",block:"nearest"})}});
 $("negClose").addEventListener("click",()=>{$("negSec").hidden=true;$("negBtn").setAttribute("aria-expanded","false");$("negBtn").focus()});
 $("negTab").addEventListener("change",e=>{const t=e.target;
   if(t.id==="negAll"){for(const c of $("negTab").querySelectorAll("tbody input[type=checkbox]"))c.checked=t.checked;negMarked();return}
   if(t.type==="checkbox"){negMarked();return}
-  if(t.tagName==="SELECT"){const p=t.dataset.p;if(t.value)neg[p]=t.value;else delete neg[p];negChanged()}});
+  if(t.tagName==="SELECT"){negHoy();const p=t.dataset.p;if(t.value)neg[p]=t.value;else delete neg[p];negChanged()}});
 $("negClear").addEventListener("click",()=>{const b=$("negClear");
-  if(!Object.keys(neg).length)return;
+  if(!negN())return;
   if(b.dataset.sure!=="1"){b.dataset.sure="1";b.textContent="¿Desasignar todas las placas?";return}
   b.dataset.sure="";b.textContent="Desasignar todas";neg={};negChanged()});
-$("negApply").addEventListener("click",()=>{const v=$("negBulk").value;
+$("negApply").addEventListener("click",()=>{const v=$("negBulk").value;negHoy();
   for(const c of $("negTab").querySelectorAll("tbody input:checked")){if(v)neg[c.dataset.p]=v;else delete neg[c.dataset.p]}
   negChanged()});
 
@@ -629,7 +633,7 @@ async function startSync(){
   try{
     const {data,error}=await sb.from("tablero").select("clave,valor");if(error)throw error;
     // Primera vez: si el servidor aún no tiene negocios, inventario o placas agrupadas, sube lo que este navegador ya tenía guardado
-    const local={neg:Object.keys(neg).length,inv:inv.size,alias:Object.keys(alias).length||dismissed.size},subir=[];
+    const local={inv:inv.size,alias:Object.keys(alias).length||dismissed.size},subir=[];
     const got=new Set();for(const r of data||[]){got.add(r.clave);
       const vacio=!r.valor||!Object.keys(r.clave==="alias"?(r.valor.alias||{}):r.valor).length;
       if(vacio&&local[r.clave]){known[r.clave]=r.clave==="alias"?null:{};subir.push(r.clave)}else applyRemote(r.clave,r.valor)}
@@ -649,6 +653,8 @@ async function startSync(){
 
 refresh();
 startSync();
+// Al pasar la medianoche de Lima las placas quedan sin negocio, aunque la página siga abierta
+let diaVisto=limaDia();setInterval(()=>{const d=limaDia();if(d!==diaVisto){diaVisto=d;refresh()}},60000);
 }
 </script>
 </body>
