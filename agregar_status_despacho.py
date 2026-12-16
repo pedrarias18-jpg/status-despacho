@@ -16,6 +16,8 @@ MAPEO = {
     "ASIGNADO A FLOTA": "Recepción",
     "ETIQUETADO":       "Etiquetado",
     "ANCLADO":          "Anclaje",
+    "CONSOLIDADO A CONTAINER": "En proceso dropzone",
+    "TRASPASADO A DROPZONE":   "En proceso dropzone",
     "DESPACHADO":       "Despachado",
     "RECHAZADO":        "En gestión de devolución",
     "RETIRADO":         "Retirado de despacho",

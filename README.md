@@ -31,6 +31,7 @@ Pega el script en una celda de Colab y ejecútalo: pide subir el reporte y desca
 | ASIGNADO A FLOTA | Recepción |
 | ETIQUETADO | Etiquetado |
 | ANCLADO | Anclaje |
+| CONSOLIDADO A CONTAINER, TRASPASADO A DROPZONE | En proceso dropzone |
 | ADICIONAL, APROBADO | Listo para despacho |
 | RECHAZADO | En gestión de devolución |
 | DESPACHADO | Despachado |
