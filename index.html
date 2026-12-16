@@ -14,7 +14,7 @@
    TIPO Aeonik (instalada en los equipos de la empresa); si no está, Inter de Google Fonts
    LAYOUT título + carga arriba, cifras por status, filtros, barras, tabla dinámica; en móvil se apila */
 :root{color-scheme:light;--font:Aeonik,Inter,system-ui,sans-serif;--hd-pink:#F11062;--hd-green:#87D205;--hd-blue:#0053D2;--hd-grey:#929A99;--hd-slate:#323940;--grad:linear-gradient(90deg,var(--hd-green),var(--hd-blue) 50%,var(--hd-pink));--bg:light-dark(#fff,#1d2125);--ink:light-dark(#323940,#f1f2f3);--mut:light-dark(#5f6870,#a9b0b6);--rule:light-dark(#dfe2e4,#353c43);--soft:light-dark(#f2f3f4,#272d33);--red:var(--hd-pink);
---c0:light-dark(#323940,#e9ebed);--c1:var(--hd-pink);--c2:light-dark(#f8a0c0,#8e2a52);--c3:var(--hd-grey);--c4:light-dark(#5f6870,#b8bec3);--c5:light-dark(#d5d9dc,#454d55);--c6:#f5a623;--c7:var(--hd-blue);--c8:var(--hd-green);--c9:light-dark(#0f8b8d,#3cc3c5)}
+--c0:light-dark(#323940,#e9ebed);--c1:var(--hd-pink);--c2:light-dark(#f8a0c0,#8e2a52);--c3:var(--hd-grey);--c4:light-dark(#5f6870,#b8bec3);--c5:light-dark(#d5d9dc,#454d55);--c6:#f5a623;--c7:var(--hd-blue);--c8:var(--hd-green);--c9:light-dark(#0f8b8d,#3cc3c5);--c10:light-dark(#8fb3ef,#2f5ea8)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0}
@@ -309,17 +309,18 @@ textarea:focus-visible,input[type=text]:focus-visible{outline:3px solid var(--re
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 {
-const SM={"ADICIONAL":"Listo para despacho","APROBADO":"Listo para despacho","ASIGNADO A FLOTA":"Recepción","DESPACHADO":"Despachado","ETIQUETADO":"Etiquetado","RECHAZADO":"En gestión de devolución","RETIRADO":"Retirado de despacho","ANCLADO":"Anclaje"};
+const SM={"ADICIONAL":"Listo para despacho","APROBADO":"Listo para despacho","ASIGNADO A FLOTA":"Recepción","DESPACHADO":"Despachado","ETIQUETADO":"Etiquetado","RECHAZADO":"En gestión de devolución","RETIRADO":"Retirado de despacho","ANCLADO":"Anclaje","CONSOLIDADO A CONTAINER":"En proceso dropzone","TRASPASADO A DROPZONE":"En proceso dropzone"};
 const FM={"OF MOTORIZADOS":"T1","VANS RUTEO DINAMICO":"T1","VANS RUTEO ESTATICO":"T1","OLVA":"T3","ANDES":"T3","CTT NORTE CHICO":"T3","SIN FLOTA":"S/T","MBOX SODIMAC":"T1","MBOX SENDER":"T1"};
 const SC="SIN CLASIFICAR";
 const PV="Gestión post venta";
 const INV="Inventariado";
 // Nombres de status tomados de SM: si cambias un nombre en SM, el resto del tablero lo sigue
 const S_DSP=SM["DESPACHADO"],S_LIS=SM["APROBADO"],S_PEN=SM["ASIGNADO A FLOTA"],S_PRO=SM["ETIQUETADO"],S_DEV=SM["RECHAZADO"];
-// Orden de columnas: Recepción, Inventariado, Etiquetado, Anclaje, Listo para despacho, Gestión post venta, En gestión de devolución, y luego el resto
-const ORDER=[...new Set([S_PEN,INV,S_PRO,SM["ANCLADO"],S_LIS,PV,S_DEV,S_DSP,SM["RETIRADO"],...Object.values(SM),SC].filter(Boolean))];
+// Orden de columnas: Recepción, Inventariado, Etiquetado, Anclaje, En proceso dropzone, Listo para despacho, Gestión post venta, En gestión de devolución, y luego el resto
+const ORDER=[...new Set([S_PEN,INV,S_PRO,SM["ANCLADO"],SM["TRASPASADO A DROPZONE"],S_LIS,PV,S_DEV,S_DSP,SM["RETIRADO"],...Object.values(SM),SC].filter(Boolean))];
 const COL={[S_DSP]:"--c0",[S_LIS]:"--c1",[S_PEN]:"--c2",[S_PRO]:"--c3",[INV]:"--c9",[PV]:"--c7",[SM["RETIRADO"]]:"--c4",[S_DEV]:"--c5",[SC]:"--c6"};
 if(SM["ANCLADO"]&&!COL[SM["ANCLADO"]])COL[SM["ANCLADO"]]="--c8";
+if(SM["TRASPASADO A DROPZONE"]&&!COL[SM["TRASPASADO A DROPZONE"]])COL[SM["TRASPASADO A DROPZONE"]]="--c10";
 const colOf=s=>COL[s]||"--c3";
 // Turno de cada flota (edítalo aquí). Las flotas sin turno aparecen como «Sin turno asignado».
 const TURNO_FLOTA={
