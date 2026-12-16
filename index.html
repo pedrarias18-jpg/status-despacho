@@ -316,8 +316,8 @@ const PV="Gestión post venta";
 const INV="Inventariado";
 // Nombres de status tomados de SM: si cambias un nombre en SM, el resto del tablero lo sigue
 const S_DSP=SM["DESPACHADO"],S_LIS=SM["APROBADO"],S_PEN=SM["ASIGNADO A FLOTA"],S_PRO=SM["ETIQUETADO"],S_DEV=SM["RECHAZADO"];
-// Orden de columnas: Recepción, Inventariado, Etiquetado, Anclaje, En proceso dropzone, Listo para despacho, Gestión post venta, En gestión de devolución, y luego el resto
-const ORDER=[...new Set([S_PEN,INV,S_PRO,SM["ANCLADO"],SM["TRASPASADO A DROPZONE"],S_LIS,PV,S_DEV,S_DSP,SM["RETIRADO"],...Object.values(SM),SC].filter(Boolean))];
+// Orden de columnas: Recepción, Inventariado, Etiquetado, Anclaje, Listo para despacho, En proceso dropzone, Gestión post venta, En gestión de devolución, y luego el resto
+const ORDER=[...new Set([S_PEN,INV,S_PRO,SM["ANCLADO"],S_LIS,SM["TRASPASADO A DROPZONE"],PV,S_DEV,S_DSP,SM["RETIRADO"],...Object.values(SM),SC].filter(Boolean))];
 const COL={[S_DSP]:"--c0",[S_LIS]:"--c1",[S_PEN]:"--c2",[S_PRO]:"--c3",[INV]:"--c9",[PV]:"--c7",[SM["RETIRADO"]]:"--c4",[S_DEV]:"--c5",[SC]:"--c6"};
 if(SM["ANCLADO"]&&!COL[SM["ANCLADO"]])COL[SM["ANCLADO"]]="--c8";
 if(SM["TRASPASADO A DROPZONE"]&&!COL[SM["TRASPASADO A DROPZONE"]])COL[SM["TRASPASADO A DROPZONE"]]="--c10";
