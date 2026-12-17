@@ -56,5 +56,7 @@ Valores nuevos quedan como `SIN CLASIFICAR`.
 | Otros estados | Se respeta el status de Zeus (marcado «revisar») |
 | Rastreo no encontrado en TMS | Se respeta el status de Zeus |
 
+Si el estado de Zeus es **CUARENTENA**, se respeta Zeus (En proceso dropzone) sin importar el estado TMS (`ZEUS_GANA` en `index.html`).
+
 ### Inventariado
 Un código marcado como inventariado pasa a **Inventariado**, por encima del status de Zeus y de TMS, salvo que esté en Cuarentena en TMS: en ese caso se mantiene como Gestión post venta.

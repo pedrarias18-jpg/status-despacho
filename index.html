@@ -344,6 +344,8 @@ const TMS_RULES=[
   {k:["EN BODEGA CROSSDOCK"],to:null,txt:"Se respeta el status de Zeus"},
   {k:["EN REPARTO","ENTREGADO","EXCEPCION DE ENTREGA"],to:S_DSP,txt:"Se agrupa con "+S_DSP},
   {k:["RECHAZADO"],to:S_DEV,txt:"Se agrupa con "+S_DEV}];
+// Estados Zeus que mandan sobre el TMS: con estos el cruce no cambia el status
+const ZEUS_GANA=["CUARENTENA"];
 const tmsRule=e=>TMS_RULES.find(r=>r.k.includes(norm(e)));
 const NOTMS="(no está en TMS)";
 const $=id=>document.getElementById(id);
@@ -373,7 +375,7 @@ function minOfDay(v){
 function applyTms(){
   for(const r of rows){const t=tms.get(r.c);
     if(!t){r.m=NOTMS;r.mf="";r.s=r.s0;continue}
-    r.m=t.e;r.mf=t.f;const rule=tmsRule(t.e);r.s=rule&&rule.to?rule.to:r.s0}
+    r.m=t.e;r.mf=t.f;const rule=ZEUS_GANA.includes(norm(r.e))?null:tmsRule(t.e);r.s=rule&&rule.to?rule.to:r.s0}
   // Inventariado: gana sobre Zeus y TMS, salvo Cuarentena (Gestión post venta se mantiene)
   for(const r of rows){const v=inv.get(r.c);r.i=v?v.mo:"(sin inventario)";r.iq=false;
     if(!v)continue;if(r.s===PV){r.iq=true;continue}r.s=INV}}
