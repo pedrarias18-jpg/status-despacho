@@ -31,7 +31,7 @@ Pega el script en una celda de Colab y ejecútalo: pide subir el reporte y desca
 | ASIGNADO A FLOTA | Recepción |
 | ETIQUETADO | Etiquetado |
 | ANCLADO | Anclaje |
-| CONSOLIDADO A CONTAINER, TRASPASADO A DROPZONE | En proceso dropzone |
+| CONSOLIDADO A CONTAINER, TRASPASADO A DROPZONE, CUARENTENA | En proceso dropzone |
 | ADICIONAL, APROBADO | Listo para despacho |
 | RECHAZADO | En gestión de devolución |
 | DESPACHADO | Despachado |
@@ -55,6 +55,8 @@ Valores nuevos quedan como `SIN CLASIFICAR`.
 | Rechazado | En gestión de devolución |
 | Otros estados | Se respeta el status de Zeus (marcado «revisar») |
 | Rastreo no encontrado en TMS | Se respeta el status de Zeus |
+
+Si el estado de Zeus es **CUARENTENA**, se respeta Zeus (En proceso dropzone) sin importar el estado TMS (`ZEUS_GANA` en `index.html`).
 
 ### Inventariado
 Un código marcado como inventariado pasa a **Inventariado**, por encima del status de Zeus y de TMS, salvo que esté en Cuarentena en TMS: en ese caso se mantiene como Gestión post venta.

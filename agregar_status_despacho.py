@@ -18,6 +18,7 @@ MAPEO = {
     "ANCLADO":          "Anclaje",
     "CONSOLIDADO A CONTAINER": "En proceso dropzone",
     "TRASPASADO A DROPZONE":   "En proceso dropzone",
+    "CUARENTENA":              "En proceso dropzone",
     "DESPACHADO":       "Despachado",
     "RECHAZADO":        "En gestión de devolución",
     "RETIRADO":         "Retirado de despacho",

@@ -309,7 +309,7 @@ textarea:focus-visible,input[type=text]:focus-visible{outline:3px solid var(--re
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 {
-const SM={"ADICIONAL":"Listo para despacho","APROBADO":"Listo para despacho","ASIGNADO A FLOTA":"Recepción","DESPACHADO":"Despachado","ETIQUETADO":"Etiquetado","RECHAZADO":"En gestión de devolución","RETIRADO":"Retirado de despacho","ANCLADO":"Anclaje","CONSOLIDADO A CONTAINER":"En proceso dropzone","TRASPASADO A DROPZONE":"En proceso dropzone"};
+const SM={"ADICIONAL":"Listo para despacho","APROBADO":"Listo para despacho","ASIGNADO A FLOTA":"Recepción","DESPACHADO":"Despachado","ETIQUETADO":"Etiquetado","RECHAZADO":"En gestión de devolución","RETIRADO":"Retirado de despacho","ANCLADO":"Anclaje","CONSOLIDADO A CONTAINER":"En proceso dropzone","TRASPASADO A DROPZONE":"En proceso dropzone","CUARENTENA":"En proceso dropzone"};
 const FM={"OF MOTORIZADOS":"T1","VANS RUTEO DINAMICO":"T1","VANS RUTEO ESTATICO":"T1","OLVA":"T3","ANDES":"T3","CTT NORTE CHICO":"T3","SIN FLOTA":"S/T","MBOX SODIMAC":"T1","MBOX SENDER":"T1"};
 const SC="SIN CLASIFICAR";
 const PV="Gestión post venta";
@@ -344,6 +344,8 @@ const TMS_RULES=[
   {k:["EN BODEGA CROSSDOCK"],to:null,txt:"Se respeta el status de Zeus"},
   {k:["EN REPARTO","ENTREGADO","EXCEPCION DE ENTREGA"],to:S_DSP,txt:"Se agrupa con "+S_DSP},
   {k:["RECHAZADO"],to:S_DEV,txt:"Se agrupa con "+S_DEV}];
+// Estados Zeus que mandan sobre el TMS: con estos el cruce no cambia el status
+const ZEUS_GANA=["CUARENTENA"];
 const tmsRule=e=>TMS_RULES.find(r=>r.k.includes(norm(e)));
 const NOTMS="(no está en TMS)";
 const $=id=>document.getElementById(id);
@@ -373,7 +375,7 @@ function minOfDay(v){
 function applyTms(){
   for(const r of rows){const t=tms.get(r.c);
     if(!t){r.m=NOTMS;r.mf="";r.s=r.s0;continue}
-    r.m=t.e;r.mf=t.f;const rule=tmsRule(t.e);r.s=rule&&rule.to?rule.to:r.s0}
+    r.m=t.e;r.mf=t.f;const rule=ZEUS_GANA.includes(norm(r.e))?null:tmsRule(t.e);r.s=rule&&rule.to?rule.to:r.s0}
   // Inventariado: gana sobre Zeus y TMS, salvo Cuarentena (Gestión post venta se mantiene)
   for(const r of rows){const v=inv.get(r.c);r.i=v?v.mo:"(sin inventario)";r.iq=false;
     if(!v)continue;if(r.s===PV){r.iq=true;continue}r.s=INV}}
