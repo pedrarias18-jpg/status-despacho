@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Status de despacho</title>
+<title>status-trf-noche</title>
 <meta name="claude:search" content="Dashboard de status de despacho que lee un reporte Excel de envíos en el navegador. El usuario carga el archivo, se clasifica cada envío por STATUS_DESPACHO y TIPO_FLOTA, y se muestra una tabla dinámica con filtros por placa, vuelta y flota, barras apiladas y detalle de códigos por celda. Cruza con uno o varios reportes TMS por número de rastreo y filtra por turno asignado a cada flota. Incluye un módulo para marcar registros como inventariados con su motivo. Sugiere agrupar placas con posibles errores de tipeo, solo si el usuario lo acepta. Abre vacío hasta cargar un archivo. Estilo de horario suizo en blanco, negro y rojo.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400..800&display=swap" rel="stylesheet">
@@ -193,7 +193,7 @@ textarea:focus-visible,input[type=text]:focus-visible{outline:3px solid var(--re
   <div class="top">
     <div>
       <picture><img class="logo" src="img/logo-hdl-blanco.png" alt="Home Delivery Logistics" width="284" height="56"></picture>
-      <h1 id="ttl">Status de despacho</h1>
+      <h1 id="ttl">status-trf-noche</h1>
       <p class="sub" id="sub">Carga el reporte Zeus y, si quieres cruzarlo, uno o varios reportes TMS.</p>
       <p class="upd" id="upd" hidden></p>
     </div>
@@ -383,20 +383,23 @@ function applyTms(){
 // --- Placas con posible error de tipeo: se sugieren, solo se agrupan si el usuario acepta ---
 const CONF={O:"0",Q:"0",D:"0",I:"1",L:"1",S:"5",B:"8",Z:"2",G:"6"};
 const pkey=s=>norm(s).replace(/[^A-Z0-9]/g,"").replace(/[OQDILSBZG]/g,c=>CONF[c]);
-const LS="status-despacho-placas-v1";
+// La web se llamaba «status-despacho»: lo guardado con ese nombre en este navegador pasa una vez a las claves nuevas
+try{for(const k of ["placas","vista","negocio","inventario"]){const a=`status-despacho-${k}-v1`,n=`status-trf-noche-${k}-v1`,v=localStorage.getItem(a);
+  if(v===null)continue;if(localStorage.getItem(n)===null)localStorage.setItem(n,v);localStorage.removeItem(a)}}catch(e){}
+const LS="status-trf-noche-placas-v1";
 let alias={},dismissed=new Set();
 try{const o=JSON.parse(localStorage.getItem(LS)||"{}");alias=o.alias||{};dismissed=new Set(o.dis||[])}catch(e){}
 const saveAlias=(local)=>{try{localStorage.setItem(LS,JSON.stringify({alias,dis:[...dismissed]}))}catch(e){}if(!local)share("alias")};
 const applyAlias=()=>{for(const r of rows)r.p=alias[r.p0]||r.p0};
 
 // Preferencias de vista de este equipo: secciones (s) y tarjetas de cifras (k) ocultas
-const VLS="status-despacho-vista-v1",KTOT="__total";
+const VLS="status-trf-noche-vista-v1",KTOT="__total";
 let vista={s:[],k:[]};
 try{const o=JSON.parse(localStorage.getItem(VLS)||"{}");vista={s:Array.isArray(o.s)?o.s:[],k:Array.isArray(o.k)?o.k:[]}}catch(e){}
 const saveVista=()=>{try{localStorage.setItem(VLS,JSON.stringify(vista))}catch(e){}};
 
 // --- Negocio de origen por placa: asignación manual, guardada en este navegador ---
-const NLS="status-despacho-negocio-v1";
+const NLS="status-trf-noche-negocio-v1";
 let neg={};
 try{neg=JSON.parse(localStorage.getItem(NLS)||"{}")||{}}catch(e){}
 const saveNeg=(local)=>{try{localStorage.setItem(NLS,JSON.stringify(neg))}catch(e){}if(!local)share("neg")};
@@ -507,7 +510,7 @@ function rowKeys(d,list){const ks=[...new Set(list.map(r=>r[d]))];
 function render(){
   const empty=!rows.length;
   $("main").hidden=empty;$("empty").hidden=!empty;
-  if(empty){$("ttl").textContent="Status de despacho";$("sub").textContent=tmsFiles.length?`TMS cargado (${nf.format(tms.size)} rastreos). Ahora carga el reporte Zeus.`:"Carga el reporte Zeus y, si quieres cruzarlo, uno o varios reportes TMS.";$("kpis").innerHTML="";$("cruceSec").hidden=true;return}
+  if(empty){$("ttl").textContent="status-trf-noche";$("sub").textContent=tmsFiles.length?`TMS cargado (${nf.format(tms.size)} rastreos). Ahora carga el reporte Zeus.`:"Carga el reporte Zeus y, si quieres cruzarlo, uno o varios reportes TMS.";$("kpis").innerHTML="";$("cruceSec").hidden=true;return}
   const d=$("dim").value,list=filtered();
   const tot=list.reduce((a,r)=>a+r.n,0);
   const by={};for(const r of list)by[r.s]=(by[r.s]||0)+r.n;
@@ -571,7 +574,7 @@ function showDet(){
 function fmtDate(v){if(v instanceof Date&&!isNaN(v)){const p=n=>String(n).padStart(2,"0");return `${p(v.getDate())}/${p(v.getMonth()+1)}/${v.getFullYear()} ${p(v.getHours())}:${p(v.getMinutes())}`}return v}
 
 // --- Inventariado: códigos + motivo, guardado en este navegador ---
-const ILS="status-despacho-inventario-v1";
+const ILS="status-trf-noche-inventario-v1";
 let inv=new Map();
 try{for(const x of JSON.parse(localStorage.getItem(ILS)||"[]"))if(x&&x.c)inv.set(String(x.c),{mo:String(x.mo||""),f:String(x.f||"")})}catch(e){}
 const saveInv=(local)=>{try{localStorage.setItem(ILS,JSON.stringify([...inv].map(([c,v])=>({c,...v}))))}catch(e){}if(!local)share("inv")};

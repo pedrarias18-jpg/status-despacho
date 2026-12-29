@@ -1,9 +1,9 @@
-# Status de despacho
+# status-trf-noche
 
 Herramientas para clasificar el reporte Zeus por **STATUS_DESPACHO** (desde `Estado`) y **TIPO_FLOTA** (desde `Flota`), y seguir el avance del despacho por placa y vuelta.
 
 ## `index.html` — dashboard web
-Publicado en https://status-despacho.vercel.app. También se puede abrir el archivo directamente en el navegador. La página no trae datos incorporados: abre vacía hasta que se carga un archivo.
+Publicado en https://status-trf-noche.vercel.app. También se puede abrir el archivo directamente en el navegador. La página no trae datos incorporados: abre vacía hasta que se carga un archivo.
 - Tabla dinámica y barras de avance por **negocio y vuelta** (por defecto), placa y vuelta, negocio y placa, negocio, tipo de flota, flota, placa, vuelta, turno, estado TMS o motivo de inventario.
 - Filtros por Turno, Placa, Vuelta, Flota, Negocio y Estado TMS.
 - **Cruce con TMS**: carga junto al Zeus uno o varios reportes TMS (`reportebyTMS…xlsx`), en cualquier orden; la página reconoce cada archivo. Se cruza `Codigo Seguimiento` (Zeus) = `RASTREO` (TMS). Si un rastreo aparece en varios archivos se usa el de `FECHA_ESTADO` más reciente.
@@ -15,7 +15,7 @@ Publicado en https://status-despacho.vercel.app. También se puede abrir el arch
 - **Datos compartidos en tiempo real**: el archivo se procesa en el navegador y el resultado (Zeus, TMS, negocios por placa del día, inventariado y placas agrupadas) se guarda en Supabase. Todos los que tienen la web abierta ven al instante lo que otro usuario cargó o asignó; quien entra después ve lo último cargado. Bajo el botón «Cargar archivos» un punto verde indica «En vivo». Cualquiera con el enlace de la web puede ver y cambiar estos datos.
 
 ### Configurar Supabase
-Proyecto: `status-despacho` (plan gratis, región São Paulo). En plan gratis Supabase pausa el proyecto tras una semana sin uso; se reactiva desde el panel de Supabase.
+Proyecto: `status-trf-noche` (plan gratis, región São Paulo). En plan gratis Supabase pausa el proyecto tras una semana sin uso; se reactiva desde el panel de Supabase.
 1. Ejecuta `supabase/tablero.sql` una vez en el SQL Editor del proyecto (crea la tabla `tablero`, sus permisos y la función `parchar`).
 2. Copia la URL del proyecto y la clave publicable (anon) en `SB_URL` y `SB_KEY` dentro de `index.html`. Con esos valores vacíos la página funciona como antes, solo en el navegador.
 
